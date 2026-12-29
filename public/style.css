@@ -57,7 +57,6 @@ nav,
 .amount,
 .airline,
 .badge,
-.paid,
 .actions,
 .buttons,
 .item,
@@ -390,12 +389,6 @@ h2 {
   font-weight: 600;
   color: var(--ink);
 }
-.paid {
-  gap: 4px;
-}
-.paid svg {
-  margin-right: 2px;
-}
 .meta > span + span:before {
   content: '';
   display: inline-block;
@@ -404,9 +397,6 @@ h2 {
   height: 12px;
   margin-right: 12px;
   vertical-align: middle;
-}
-.meta > .paid:before {
-  margin-right: 8px;
 }
 .amount {
   gap: 14px;
@@ -1192,9 +1182,6 @@ em {
   .meta {
     gap: 4px;
   }
-  .paid svg {
-    display: none;
-  }
   .meta > span + span:before {
     margin-right: 4px;
   }
@@ -1453,7 +1440,7 @@ em {
 #live:disabled { color: var(--soft); cursor: progress }
 #live:disabled svg { animation: spin 1.8s linear infinite }
 .bags { grid-column: 1/-1; margin: 10px 0 0; gap: 5px 7px }
-.pick .bags { margin: 0 0 14px }
+.pick .bags { margin: 0 }
 .bag {
   display: inline-flex;
   align-items: baseline;
@@ -1487,4 +1474,529 @@ em {
 .known { display: inline-block; color: var(--teal); margin-left: 10px }
 @media (max-width: 740px) {
   .known { display: block; margin: 3px 0 0 }
+}
+
+dialog:has(#when) {
+  width: min(780px, 95vw);
+}
+.modalBar {
+  z-index: 3;
+}
+#when {
+  --gap: 2rem;
+  --diameter: 37px;
+  --band: #fce6de;
+  gap: 10px;
+}
+#when > * {
+  min-width: 0;
+}
+#clockControl {
+  border-block: 1px solid var(--border);
+}
+#clockControl summary {
+  padding: 12px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+.timeSets {
+  margin-top: 12px;
+}
+#resetHours {
+  margin: 8px 0 13px;
+  color: var(--teal);
+}
+#searchDates:disabled,
+.primary:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#when h3 {
+  font-size: 15px;
+  margin-top: 14px;
+}
+#when .month h3 {
+  margin: 0;
+}
+#when .clockRow input {
+  padding: 4px;
+}
+.rangeSummary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+  background: #f4f7f9;
+  border-radius: 12px;
+  text-align: center;
+  padding: 0.72rem 0;
+}
+.rangeSummary span,
+.rangeSummary strong {
+  display: block;
+}
+.rangeSummary span {
+  font-size: 0.85rem;
+  color: var(--soft);
+}
+.rangeSummary strong {
+  font-size: 1.12rem;
+  font-weight: 700;
+}
+.rangeSummary svg {
+  color: var(--red);
+}
+.waiting .rangeSummary > div:last-child strong {
+  color: var(--red);
+}
+.rangeGuide {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  color: var(--soft);
+  font-size: 0.89rem;
+  line-height: 1.42;
+  min-height: 44px;
+  margin: 0.15rem 0;
+}
+#clearRange {
+  font-size: inherit;
+  color: var(--red);
+  min-width: 42px;
+  justify-content: flex-end;
+}
+.monthPages {
+  position: relative;
+}
+#months {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#prevMonth,
+#nextMonth {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  min-width: 42px;
+  min-height: 42px;
+  border-radius: 50%;
+  color: var(--ink);
+}
+#prevMonth {
+  left: 0;
+}
+#nextMonth {
+  right: 0;
+}
+#prevMonth:after,
+#nextMonth:after {
+  content: '';
+  width: 0.55rem;
+  height: 0.55rem;
+  border-top: 2px solid;
+  border-right: 2px solid;
+  transform: rotate(45deg);
+  margin-right: 0.23rem;
+}
+#prevMonth:after {
+  transform: rotate(-135deg);
+  margin-right: 0;
+  margin-left: 0.23rem;
+}
+#prevMonth:disabled,
+#nextMonth:disabled {
+  color: #98a8b7;
+}
+.month h3 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  line-height: 1.35;
+  font-size: 1.075rem;
+}
+.month + .month {
+  position: relative;
+}
+.month + .month:before {
+  content: '';
+  position: absolute;
+  top: 0.75rem;
+  bottom: 0.3rem;
+  left: calc(var(--gap) / -2);
+  border-left: 1px solid var(--border);
+}
+.weekdays,
+.dayGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+}
+.weekdays {
+  margin: 0.33rem 0 0.4rem;
+  font-size: 0.83rem;
+  font-weight: 510;
+  color: var(--soft);
+}
+.weekdays span:first-child,
+.weekdays span:last-child {
+  color: #98463b;
+}
+.dayGrid {
+  touch-action: none;
+}
+.day {
+  min-width: 0;
+  min-height: 44px;
+  position: relative;
+  isolation: isolate;
+  touch-action: none;
+  transition: none;
+  font-size: 0.98rem;
+  font-weight: 540;
+  line-height: 1;
+  -webkit-tap-highlight-color: transparent;
+}
+.day span {
+  display: grid;
+  place-items: center;
+  width: var(--diameter);
+  max-width: 100%;
+  height: var(--diameter);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.day.adjacent:not(.inRange):not(.firstDay) {
+  color: var(--soft);
+  font-size: 0.885rem;
+}
+.day[aria-disabled='true']:not(.inRange):not(.firstDay) {
+  color: #acb5bd;
+  cursor: default;
+}
+.day.inRange {
+  color: #73251e;
+  font-weight: 640;
+}
+.day.inRange:before {
+  content: '';
+  position: absolute;
+  background: var(--band);
+  inset: 0;
+  top: 50%;
+  height: var(--diameter);
+  transform: translateY(-50%);
+  z-index: -1;
+}
+.day.firstDay:before {
+  left: 50%;
+}
+.day.lastDay:before {
+  right: 50%;
+}
+.day.firstDay span,
+.day.lastDay span {
+  background: var(--red);
+  color: white;
+  font-weight: 740;
+}
+.day:focus-visible {
+  outline-offset: -1px;
+  border-radius: 6px;
+  z-index: 1;
+}
+.dragging .day,
+.dragging .day[aria-disabled='true'] {
+  cursor: grabbing;
+}
+
+@media (hover: hover) {
+  #prevMonth:enabled:hover,
+  #nextMonth:enabled:hover {
+    background: #f2f5f7;
+  }
+  #months:not(.dragging) .day[aria-disabled='false']:hover span {
+    box-shadow: inset 0 0 0 1.5px var(--red);
+  }
+}
+
+.timeSets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.4rem;
+}
+.timeSets fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.timeSets legend {
+  font-size: 1rem;
+  margin-bottom: 0.24rem;
+  font-weight: 690;
+  padding: 0;
+}
+.clockRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 1em minmax(0, 1fr);
+  align-items: center;
+  gap: 0.1rem 0.65rem;
+  font-size: 0.92rem;
+  color: #425b6a;
+  margin-top: 0.46rem;
+}
+.clockRow input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  font-family: inherit;
+  background: #fafcfc;
+  border: 1px solid #c4d2d9;
+  border-radius: 9px;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 560;
+  line-height: 1.4;
+  min-height: 42px;
+  color: var(--ink);
+  padding: 0.36rem 0.6rem;
+  cursor: pointer;
+}
+.clockRow input::-webkit-date-and-time-value {
+  text-align: center;
+}
+.clockRow input:focus {
+  background: #fff;
+  border-color: #216f64;
+}
+.timeRail {
+  --line: #d9e2e7;
+  --mark: #af352e;
+  grid-column: 1/-1;
+  position: relative;
+  margin: 0.08rem 0.7rem 1.05rem;
+  height: 40px;
+  touch-action: pan-y;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.timeRail:before {
+  content: '';
+  position: absolute;
+  inset: 0 -0.7rem;
+}
+.railMarks {
+  position: absolute;
+  top: calc(50% + 12px);
+  left: -0.45rem;
+  right: -0.45rem;
+  display: flex;
+  justify-content: space-between;
+  color: #607589;
+  font-size: 0.75rem;
+  font-weight: 480;
+  pointer-events: none;
+}
+.timeRail i,
+.timeRail b {
+  position: absolute;
+  top: 50%;
+  pointer-events: none;
+}
+.timeRail i {
+  left: 0;
+  right: 0;
+  height: 5px;
+  transform: translateY(-50%);
+  border-radius: 4px;
+  background: linear-gradient(
+    to right,
+    var(--line) var(--from),
+    var(--mark) var(--from) var(--to),
+    var(--line) var(--to)
+  );
+}
+.timeRail.overnight i {
+  background: linear-gradient(
+    to right,
+    var(--mark) var(--to),
+    var(--line) var(--to) var(--from),
+    var(--mark) var(--from)
+  );
+}
+.timeRail.allDay {
+  --mark: #637c8d;
+}
+.timeRail b {
+  left: var(--from);
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px #15384620;
+  border: 2px solid var(--mark);
+  transform: translate(-50%, -50%);
+}
+.timeRail b:last-of-type {
+  left: var(--to);
+}
+#airline,
+#period {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.offer {
+  display: flex;
+  justify-content: flex-start;
+  grid-column: 1/-1;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--teal);
+  margin-top: 7px;
+  text-align: left;
+}
+.checkedTime {
+  display: block;
+  color: var(--soft);
+  font-size: 11px;
+  grid-column: 1/-1;
+  margin: 8px 0 12px;
+}
+@media (min-width: 741px) {
+  .pick {
+    display: flex;
+    flex-direction: column;
+  }
+  .pick .bottom {
+    margin-top: auto;
+  }
+}
+.details .offer {
+  font-size: 15px;
+}
+.numbers {
+  font-size: 12px;
+  color: var(--soft);
+}
+#operators {
+  margin-top: 24px;
+}
+#operators h3 {
+  font-size: 16px;
+  margin: 0 0 10px;
+}
+#operators > div {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(196px, 1fr));
+}
+#operators .carrier {
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+#operators button {
+  display: grid;
+  gap: 3px;
+  padding: 14px;
+  text-align: left;
+  justify-content: start;
+  width: 100%;
+}
+#operators .incPrice {
+  font-size: 13px;
+  line-height: 1.45;
+  padding-block: 9px;
+  background: #f0faf7;
+  color: var(--teal);
+}
+#operators button:hover {
+  background: #e3f6ef;
+}
+#operators strong {
+  font-size: 22px;
+}
+#operators small {
+  font-weight: 400;
+  color: var(--soft);
+}
+@media (max-width: 760px) {
+  #months,
+  .timeSets {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  #when {
+    --diameter: 34px;
+    gap: 6px;
+  }
+  #when .buttons .primary {
+    padding: 12px;
+  }
+  #when .rangeSummary {
+    gap: 3px;
+  }
+  .rangeSummary strong {
+    font-size: 14px;
+  }
+  .rangeGuide {
+    font-size: 12px;
+  }
+  .rangeGuide span {
+    flex: 1;
+  }
+  #clearRange {
+    min-width: 50px;
+  }
+  .day {
+    min-height: 40px;
+  }
+  #operators > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #operators button {
+    padding: 10px 8px;
+  }
+  #operators .airline {
+    font-size: 11px;
+    gap: 4px;
+    white-space: normal;
+  }
+  #operators .incPrice {
+    font-size: 11px;
+  }
+  #operators .airline img {
+    width: 19px;
+  }
+  #operators strong {
+    font-size: 19px;
+  }
+  #operators small {
+    font-size: 11px;
+  }
+  .checkedTime {
+    margin-bottom: 0;
+  }
+  .pick .numbers {
+    display: none;
+  }
+  .offer {
+    font-size: 12px;
+  }
+  .row .numbers {
+    display: none;
+  }
 }

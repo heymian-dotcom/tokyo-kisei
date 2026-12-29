@@ -1,10 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { defaults, plan, combine, allowance, add, hkDate, recommended, holidays } from '../public/plan.js'
+import { defaults, plan, combine, allowance, add, hkDate, recommended, baggagePair } from '../public/plan.js'
 import data from '../public/fares.json' with { type: 'json' }
-import { holidays as official } from '../collector/holidays.ts'
 import { makeLeg, cards, skyURL, blocked, isPair } from '../collector/browser.ts'
-import { matchCards } from '../collector/market.mjs'
+import { serving, matchCards } from '../collector/market.mjs'
 function sample(dep = '21:15', arr = '07:30', date = '2027-03-05', back = '2027-03-08') {
   return {
     price: 2000,
@@ -15,35 +14,27 @@ function sample(dep = '21:15', arr = '07:30', date = '2027-03-05', back = '2027-
     ],
   }
 }
-test('HKT calendar and public holidays', () => {
+test('HKT calendar, overnight arrivals and yen pricing for one adult', () => {
   assert.equal(hkDate(Date.parse('2026-12-31T16:00:00Z')), '2027-01-01')
-  assert.deepEqual([...holidays], Object.keys(official))
-  const q = sample('14:00', '16:00', '2027-02-06', '2027-02-09')
-  assert.equal(plan(q).leave, 0)
-  assert.equal(plan(sample('14:00', '16:00', '2027-03-26', '2027-03-29')).leave, 0)
+  const q = plan(sample('21:15', '07:30', '2027-03-05', '2027-03-07'))
+  assert.equal(q.nights, 1)
+  assert.equal(q.hours, 25)
+  assert.equal(q.total, 2000)
+  assert.equal(q.totalYen, Math.round(2000 * defaults.rate))
+  assert.ok(q.late)
+  assert.ok(!('leave' in q))
 })
-test('commute boundaries and full workday leave', () => {
-  assert.equal(plan(sample()).leave, 0)
-  assert.equal(plan(sample('21:14', '07:31')).leave, 2)
-  assert.equal(plan(sample('21:14', '07:30')).leave, 1)
-  assert.equal(plan(sample(), { ...defaults, start: '09:00' }).leave, 1)
-  assert.equal(plan(sample('18:00', '08:00', '2027-03-01', '2027-03-05')).leave, 5)
-})
-test('a late arrival and pre-midnight commute cross dates', () => {
-  const q = sample('00:10', '06:10', '2027-03-06', '2027-03-07')
-  q.legs[1].arrive = '2027-03-08'
-  const r = plan(q, { ...defaults, end: '21:30', inbound: 210 })
-  assert.equal(r.start, '2027-03-05')
-  assert.equal(r.finish, '2027-03-08')
-  assert.equal(r.leave, 2)
-  assert.equal(r.nights, 1)
-  assert.equal(r.ready, '09:40')
-})
-test('per passenger totals and two distinct airports', () => {
-  const r = { ...defaults, hk: 150, baggage: 320, nrt: 3000, hnd: 1000, people: 2, rate: 20 }
-  const q = sample()
-  assert.equal(plan(q, r).total, 5040)
-  assert.equal(plan({ ...q, airport: 'NRT' }, r).total, 5240)
+test('check the principal carriers first, only if they operate in both directions', () => {
+  const ops = ['HX', 'UO', 'HB', 'JL', 'CX', 'NH', 'GK'].map((op) => ({ op }))
+  assert.deepEqual(serving('HND', [ops, ops]), ['UO', 'CX', 'JL', 'NH'])
+  assert.deepEqual(serving('NRT', [ops, ops.filter((l) => l.op !== 'HB')]), [
+    'UO',
+    'CX',
+    'JL',
+    'NH',
+    'HX',
+    'GK',
+  ])
 })
 test('no duplicate snapshots or expired departure dates', () => {
   const q = { ...sample(), observedAt: 1 }
@@ -63,7 +54,8 @@ test('actual fare data has valid direct legs and correct seller totals', () => {
   const picks = recommended(data.map((q) => plan(q)))
   assert.equal(picks.length, 3)
   assert.equal(picks[0].q.price, Math.min(...data.map((q) => q.price)))
-  assert.equal(picks[1].q.leave, 0)
+  assert.equal(allowance(picks[1].q).status, 'yes')
+  assert.equal(new Set(picks.map((p) => p.q.legs[0].date + '/' + p.q.legs[1].date)).size, 3)
 })
 test('airport-specific direct quotes require matching dates and nonambiguous flight numbers', () => {
   const d = { airport: 'NRT', depart: '2027-02-25', back: '2027-03-01' }
@@ -107,11 +99,27 @@ test('airport-specific direct quotes require matching dates and nonambiguous fli
   assert.equal(combine([...offers, ...matchCards(d, parsed, [[a], [b]], 1)], '2026-12-29').length, 2)
 })
 
-test('yen quotes and local transfers stay in yen when the HKD rate changes', () => {
-  const q = { ...sample(), source: '手入力', priceYen: 32051 }
-  for (const rate of [19, 20.739, 21.24]) {
-    const r = { ...defaults, hnd: 3400, people: 2, rate }
-    assert.equal(plan(q, r).totalYen, (32051 + 3400) * 2)
-    assert.equal(plan(sample(), r).totalYen, Math.round((2000 * rate + 3400) * 2))
+test('baggage differences require two explicit, recent quotes on the exact same flights', () => {
+  const plain = plan({ ...sample(), source: 'TeaFlight', checkedBags: 0, observedAt: 1 })
+  const checked = plan({
+    ...sample(),
+    source: 'Skyscanner',
+    bagProduct: 'checked',
+    cabinIncluded: false,
+    price: 2333,
+    observedAt: 1000,
+  })
+  const byId = new Map([
+    [plain.id, plain],
+    [checked.id, checked],
+  ])
+  assert.equal(baggagePair(checked, byId).other, plain)
+  assert.equal(baggagePair(plain, byId).other, checked)
+  assert.equal(baggagePair({ ...plain, source: 'Skyscanner' }, byId), undefined)
+  assert.equal(baggagePair({ ...plain, observedAt: 10000000 }, byId), undefined)
+  for (const field of ['op', 'number', 'date', 'arrive', 'dep', 'arr']) {
+    const changed = structuredClone(plain)
+    changed.legs[1][field] = 'different'
+    assert.equal(baggagePair(changed, byId), undefined)
   }
 })

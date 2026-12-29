@@ -12,7 +12,7 @@ test('Pages polls both airports, updates automatically and never leaves the app'
   const errors = [],
     requests = []
   p.on('pageerror', (e) => errors.push(e.message))
-  await p.clock.install({ time: new Date('2026-12-29T12:00:00Z') })
+  await p.clock.install({ time: new Date('2026-12-30T12:00:00Z') })
   await p.route(url + '**', (route) => {
     const path = route.request().url().slice(url.length) || 'index.html'
     return route.fulfill({ path: new URL('../public/' + path, import.meta.url).pathname })
@@ -36,7 +36,7 @@ test('Pages polls both airports, updates automatically and never leaves the app'
           airport: d.airport,
           legs: quote.legs,
           price: d.airport === 'HND' ? 1601 : 1602,
-          observedAt: Date.parse('2026-12-29T12:01:00Z'),
+          observedAt: Date.parse('2026-12-30T12:01:00Z'),
         },
       ],
     })

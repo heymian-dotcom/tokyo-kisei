@@ -25,6 +25,7 @@ const script = `"use strict";window.KISEI_OFFLINE=${json};const images=${JSON.st
 const html = read('index.html')
   .replaceAll('icon.svg', () => data('icon.svg'))
   .replace(/<link rel="stylesheet" href="style\.css"\s*\/?>/, () => '<style>' + css + '</style>')
+  .replace('<script src="calendar.js"></script>', () => '<script>' + read('calendar.js') + '</script>')
   .replace('<script type="module" src="app.js"></script>', () => '<script>' + script + '</script>')
   .replace('航空券を探す', '記録を検索')
 if (!html.includes('window.KISEI_OFFLINE=') || !html.includes('<style>'))

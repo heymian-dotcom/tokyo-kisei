@@ -16,7 +16,6 @@
           <button id="saved" aria-pressed="false">
             <i data-icon="heart"></i><span>お気に入り</span><b id="count" hidden>0</b>
           </button>
-          <button id="work"><i data-icon="settings"></i><span>勤務設定</span></button>
           <label class="currency"
             ><select id="currency" aria-label="表示通貨">
               <option value="JPY">日本円</option>
@@ -30,7 +29,7 @@
       <div class="wrap">
         <div class="route">HKG <i data-icon="swap"></i> TYO</div>
         <h1>香港から、東京へ<span>。</span></h1>
-        <p>帰省にかかる航空券代と有給日数をまとめて比較。</p>
+        <p>羽田・成田の往復運賃と手荷物をまとめて比較。</p>
       </div>
     </div>
     <main class="wrap">
@@ -48,10 +47,16 @@
           ><strong id="period">日付指定なし</strong><i data-icon="down"></i>
         </button>
         <label class="field"
-          ><i data-icon="case"></i><span>使える有給休暇</span>
-          <select id="leave">
-            <option value="99">指定なし</option>
-            <option value="0">有給なし</option></select
+          ><i data-icon="plane"></i><span>航空会社</span>
+          <select id="airline">
+            <option value="">すべての航空会社</option>
+            <option value="UO">香港エクスプレス</option>
+            <option value="CX">キャセイパシフィック</option>
+            <option value="JL">日本航空（JAL）</option>
+            <option value="NH">ANA</option>
+            <option value="HX">香港航空</option>
+            <option value="HB">グレーターベイ航空</option>
+            <option value="GK">ジェットスター・ジャパン</option></select
           ><i data-icon="down"></i>
         </label>
         <button class="primary" type="submit"><i data-icon="search"></i>航空券を探す</button>
@@ -69,11 +74,11 @@
       <section id="highlights">
         <div class="heading">
           <h2 id="pickTitle">おすすめの帰省プラン</h2>
-          <button class="fine" id="budget"><i data-icon="calc"></i><span>費用の設定</span></button>
         </div>
         <div id="range"></div>
         <div id="picks" class="grid"></div>
       </section>
+      <div id="operators" hidden></div>
       <section id="results">
         <div class="heading">
           <h2 id="resultTitle">すべての航空券</h2>
@@ -83,7 +88,6 @@
               ><i data-icon="sort"></i
               ><select aria-label="並び順" id="sort">
                 <option value="cheapest">料金が安い順</option>
-                <option value="fewest">有給が少ない順</option>
                 <option value="longest">滞在が長い順</option>
                 <option value="byDate">出発が早い順</option>
               </select></label
@@ -100,7 +104,7 @@
         <p>
           取得時点の参考価格です。空席とお支払い総額は予約先でご確認ください。時刻は各空港の現地時間です。
         </p>
-        <button id="about">運賃と有給日数の計算方法</button>
+        <button id="about">運賃と手荷物の見方</button>
       </footer>
     </main>
     <dialog id="modal" aria-labelledby="dialogTitle">
@@ -111,6 +115,7 @@
       <div id="panel"></div>
     </dialog>
     <div role="status" id="toast" hidden></div>
+    <script src="calendar.js"></script>
     <script type="module" src="app.js"></script>
   </body>
 </html>

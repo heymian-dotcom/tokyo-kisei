@@ -454,9 +454,9 @@ export function carrierOptions(list, d, op, calendar = [], now = Date.now()) {
   // the airline-only list before rejecting the operator for these dates.
   return scheduled
 }
-async function selectCarrier(page, d, op, unfiltered, calendar) {
-  const first = carrierOptions(unfiltered, d, op, calendar)[0]
-  if (first) return first
+async function restrictTo(page, op) {
+  if (!Object.hasOwn(labels, op)) fail('notListed')
+
   const text = page.getByText(labels[op], { exact: true }).filter({ visible: true }).first()
   const control = page.locator('button[aria-label="' + labels[op] + ' only"]').first()
   if ((await control.count()) && (await text.isVisible())) {
@@ -468,6 +468,37 @@ async function selectCarrier(page, d, op, unfiltered, calendar) {
     if (!(await parent.count())) fail('notListed')
     await choose(page, parent.getByText('Only', { exact: true }).first(), parent)
   }
+}
+
+// The unfiltered first page often lists only one low-cost operator. Read
+// another operator's public results using the airline filter, checking the
+// direct round trip and baggage flag again after every filter change.
+export async function airlineCards(page, d, op, checked) {
+  await restrictTo(page, op)
+  let last = '',
+    stable = 0
+  const start = Date.now()
+  while (Date.now() - start < 8500) {
+    await page.waitForTimeout(410)
+    const text = await visible(page)
+    if (!host(page, 'skyscanner.com.hk')) fail('unavailable')
+    const list = cards(text, d, checked).filter((c) => c.operators.every((x) => x === op))
+    if (!list.length) {
+      last = ''
+      continue
+    }
+    const sample = JSON.stringify(list.slice(0, 3))
+    if (last !== sample) {
+      last = sample
+      stable = Date.now()
+    } else if (Date.now() - stable > 850) return list
+  }
+  fail('notListed')
+}
+async function selectCarrier(page, d, op, unfiltered, calendar) {
+  const first = carrierOptions(unfiltered, d, op, calendar)[0]
+  if (first) return first
+  await restrictTo(page, op)
   const start = Date.now()
   let prev = ''
   while (Date.now() - start < 22000) {
