@@ -1,0 +1,79 @@
+import { createServer } from 'node:http'
+import { readFile } from 'node:fs/promises'
+import { market, valid, failureCode } from './collector/market.mjs'
+
+const mime = {
+  html: 'text/html; charset=utf-8',
+  css: 'text/css',
+  js: 'text/javascript',
+  json: 'application/json',
+  webp: 'image/webp',
+  png: 'image/png',
+  svg: 'image/svg+xml',
+}
+function send(res, status, data) {
+  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+  res.end(JSON.stringify(data))
+}
+
+// A short polling response keeps long-running public searches independent of HTTP timeouts.
+// One route at a time. Visitors checking the same dates share a public result.
+export function createApp(lookup = market) {
+  const cache = new Map()
+  let active,
+    pausedUntil = 0
+  function search(params, res) {
+    const d = Object.fromEntries(['airport', 'depart', 'back'].map((k) => [k, params.get(k)]))
+    if (!valid(d)) return send(res, 400, { error: 'dates' })
+    const key = JSON.stringify(d)
+    const now = Date.now()
+    for (const [k, r] of cache) if (r.until <= now) cache.delete(k)
+    if (cache.has(key)) {
+      const { status, body } = cache.get(key)
+      return send(res, status, body)
+    }
+    if (pausedUntil > now) return send(res, 503, { error: 'unavailable' })
+    if (active && active !== key) return send(res, 429, { error: 'busy' })
+    if (!active) {
+      active = key
+      Promise.resolve()
+        .then(() => lookup(d))
+        .then((rows) => {
+          cache.set(key, { status: 200, until: Date.now() + (rows.length ? 300000 : 30000), body: rows })
+        })
+        .catch((e) => {
+          if (failureCode(e) === 'challenge') pausedUntil = Date.now() + 900000
+          cache.set(key, { status: 503, until: Date.now() + 30000, body: { error: 'unavailable' } })
+        })
+        .finally(() => {
+          active = null
+        })
+    }
+    return send(res, 202, { status: 'searching' })
+  }
+  return createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url, 'http://localhost')
+      res.setHeader('X-Content-Type-Options', 'nosniff')
+      res.setHeader('Referrer-Policy', 'no-referrer')
+      if (req.method === 'POST' && url.pathname === '/api/search' && req.headers['x-kisei'] === '1')
+        return search(url.searchParams, res)
+      const path = url.pathname === '/' ? '/index.html' : url.pathname
+      if (
+        !['GET', 'HEAD'].includes(req.method) ||
+        !/^\/(air\/)?[\w-]+\.(html|json|js|css|png|webp|svg)$/.test(path)
+      )
+        return send(res, 404, { error: 'missing' })
+      const file = await readFile(new URL('./public' + path, import.meta.url))
+      res.writeHead(200, {
+        'Content-Type': mime[path.split('.').at(-1)],
+        'Cache-Control': path.endsWith('.png') ? 'public, max-age=86400' : 'no-cache',
+      })
+      res.end(file)
+    } catch {
+      send(res, 404, { error: 'missing' })
+    }
+  })
+}
+export const server = createApp()
+if (import.meta.main) server.listen(Number(process.env.PORT || 3000), '0.0.0.0')

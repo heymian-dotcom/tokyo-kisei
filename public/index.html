@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#fffaf1" />
+    <title>帰省びより | 香港発・東京行きの往復航空券</title>
+    <link rel="icon" href="icon.svg" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="./"><img src="icon.svg" width="39" alt="" />帰省びより</a>
+        <nav>
+          <button id="saved" aria-pressed="false">
+            <i data-icon="heart"></i><span>お気に入り</span><b id="count" hidden>0</b>
+          </button>
+          <button id="work"><i data-icon="settings"></i><span>勤務設定</span></button>
+          <label class="currency"
+            ><select id="currency" aria-label="表示通貨">
+              <option>HKD</option>
+              <option>JPY</option></select
+            ><i data-icon="down"></i
+          ></label>
+        </nav>
+      </div>
+    </header>
+    <div class="hero">
+      <div class="wrap">
+        <div class="route">HKG <i data-icon="swap"></i> TYO</div>
+        <h1>香港から、東京へ<span>。</span></h1>
+        <p>帰省にかかる航空券代と有給日数をまとめて比較。</p>
+      </div>
+    </div>
+    <main class="wrap">
+      <form id="finder">
+        <label class="field"
+          ><i data-icon="pin"></i><span>到着空港</span>
+          <select id="airport">
+            <option value="">羽田・成田</option>
+            <option value="HND">羽田（HND）</option>
+            <option value="NRT">成田（NRT）</option></select
+          ><i data-icon="down"></i>
+        </label>
+        <button type="button" id="dates" class="field">
+          <i data-icon="calendar"></i><span>往路・復路の出発日</span
+          ><strong id="period">日付指定なし</strong><i data-icon="down"></i>
+        </button>
+        <label class="field"
+          ><i data-icon="case"></i><span>使える有給休暇</span>
+          <select id="leave">
+            <option value="99">指定なし</option>
+            <option value="0">有給なし</option></select
+          ><i data-icon="down"></i>
+        </label>
+        <button class="primary" type="submit"><i data-icon="search"></i>航空券を探す</button>
+      </form>
+      <div id="status" role="status"></div>
+      <section id="highlights">
+        <div class="heading">
+          <h2 id="pickTitle">おすすめの帰省プラン</h2>
+          <button class="fine" id="budget"><i data-icon="calc"></i><span>費用の設定</span></button>
+        </div>
+        <div id="range"></div>
+        <div id="picks" class="grid"></div>
+      </section>
+      <section id="results">
+        <div class="heading">
+          <h2 id="resultTitle">すべての航空券</h2>
+          <div class="tools">
+            <button id="filters"><i data-icon="filter"></i>絞り込み</button>
+            <label class="sort"
+              ><i data-icon="sort"></i
+              ><select aria-label="並び順" id="sort">
+                <option value="cheapest">料金が安い順</option>
+                <option value="fewest">有給が少ない順</option>
+                <option value="longest">滞在が長い順</option>
+                <option value="byDate">出発が早い順</option>
+              </select></label
+            >
+          </div>
+        </div>
+        <div id="summary"></div>
+        <div id="list"></div>
+        <div id="more"></div>
+      </section>
+      <div id="compareBar" hidden></div>
+      <footer>
+        <p>香港発・東京往復 ｜ 直行便・エコノミー・諸税込み</p>
+        <p>
+          取得時点の参考価格です。空席とお支払い総額は予約先でご確認ください。時刻は各空港の現地時間です。
+        </p>
+        <button id="about">運賃と有給日数の計算方法</button>
+      </footer>
+    </main>
+    <dialog id="modal" aria-labelledby="dialogTitle">
+      <div class="modalBar">
+        <h2 id="dialogTitle"></h2>
+        <button id="close" aria-label="閉じる"><i data-icon="x"></i></button>
+      </div>
+      <div id="panel"></div>
+    </dialog>
+    <div role="status" id="toast" hidden></div>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
