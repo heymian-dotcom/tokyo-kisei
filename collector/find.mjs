@@ -22,6 +22,8 @@ export async function launch() {
     process.env.CHROMIUM_PATH || ['/usr/bin/chromium', '/usr/bin/google-chrome'].find(existsSync)
   return chromium.launch({
     executablePath,
+    // A hosted preview may require an explicit outbound proxy for Chromium.
+    proxy: process.env.FLIGHT_BROWSER_PROXY ? { server: process.env.FLIGHT_BROWSER_PROXY } : undefined,
     headless: true,
     args: ['--blink-settings=imagesEnabled=false'],
     timeout: 25000,

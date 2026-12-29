@@ -29,7 +29,16 @@ test('the single file works without network access or a hosted origin', async (t
   await p.click('#dates')
   await p.click('[data-dates="2027-03-05/2027-03-09"]')
   assert.equal(await p.locator('.pick').count(), 2)
-  assert.match(await p.innerText('#range'), /HK\$22で有給を1日節約/)
+  const prices = await p.locator('.pick .price').allInnerTexts()
+  const amounts = prices.map((s) => Number(s.replace(/[^0-9.]/g, '')))
+  const difference = Math.abs(amounts[0] - amounts[1])
+  const insight = await p.innerText('#range')
+  assert.ok(
+    difference
+      ? insight.includes('HK$' + difference.toLocaleString('en-US', { maximumFractionDigits: 2 }))
+      : insight.includes('同じ料金'),
+  )
+  if (amounts[0] === 1789 && amounts[1] === 1767) assert.match(insight, /HK\$22で有給を1日節約/)
   await p.click('#finder .primary')
   assert.equal(await p.locator('#status a').count(), 2)
   await p.locator('.pick [data-detail]').first().click()

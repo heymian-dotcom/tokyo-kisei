@@ -42,8 +42,9 @@ export function createApp(lookup = market) {
           cache.set(key, { status: 200, until: Date.now() + (rows.length ? 300000 : 30000), body: rows })
         })
         .catch((e) => {
-          if (failureCode(e) === 'challenge') pausedUntil = Date.now() + 900000
-          cache.set(key, { status: 503, until: Date.now() + 30000, body: { error: 'unavailable' } })
+          const reason = failureCode(e)
+          if (reason === 'challenge') pausedUntil = Date.now() + 900000
+          cache.set(key, { status: 503, until: Date.now() + 30000, body: { error: 'unavailable', reason } })
         })
         .finally(() => {
           active = null
