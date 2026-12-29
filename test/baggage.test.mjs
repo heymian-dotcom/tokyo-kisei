@@ -36,3 +36,14 @@ test('accept only matching fare results and preserve prior dates when a refresh 
     assert.ok(jobs.length <= 4)
   }
 })
+
+test('the browser fallback runs only after the scheduled refresh window', async () => {
+  const { slot } = await import('../collector/backfill.mjs')
+  const at = (t) => Date.parse('2026-12-29T' + t + ':00Z')
+  assert.equal(slot(at('00:17')), undefined)
+  assert.equal(slot(at('00:46')), undefined)
+  assert.equal(slot(at('00:47')), at('00:47'))
+  assert.equal(slot(at('06:55')), at('06:47'))
+  assert.equal(slot(at('14:46')), at('12:47'))
+  assert.equal(slot(at('14:47')), undefined)
+})

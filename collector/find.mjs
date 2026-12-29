@@ -103,7 +103,7 @@ export function readiness(text, d) {
   )
 }
 // A settled result is the first source of dates, not of sale totals.
-export async function search(page, d, returning = false) {
+export async function search(page, d, returning = false, checked = false) {
   if (!returning) await open(page, skyURL(d), 'skyscanner.com.hk')
   const start = Date.now()
   let sorted = false,
@@ -111,7 +111,7 @@ export async function search(page, d, returning = false) {
     before = '',
     stableSince = 0,
     diagnostic = ''
-  while (Date.now() - start < (returning ? 7800 : 55000)) {
+  while (Date.now() - start < (checked ? 27000 : returning ? 14500 : 55000)) {
     await page.waitForTimeout(450)
     const s = await visible(page)
     if (!host(page, 'skyscanner.com.hk')) fail('unavailable')
@@ -132,9 +132,7 @@ export async function search(page, d, returning = false) {
         continue
       }
     }
-    if (
-      /no results found|no flights found|there are no direct flights|we couldn.t find any flights/i.test(s)
-    )
+    if (/no results found|no flights found|there are no direct flights|we couldn.t find any flights/i.test(s))
       fail('incomplete')
     if (!sorted && /results sorted by (?!Cheapest)/i.test(s)) {
       const cheapest = page
@@ -147,7 +145,7 @@ export async function search(page, d, returning = false) {
         continue
       }
     }
-    const list = cards(s, d)
+    const list = cards(s, d, checked)
     if (!list.length) {
       before = ''
       continue
@@ -160,7 +158,7 @@ export async function search(page, d, returning = false) {
       stableSince = Date.now()
       continue
     }
-    if (Date.now() - stableSince >= 800) return list
+    if (Date.now() - stableSince >= (checked ? 2200 : 800)) return list
   }
   if (!returning && diagnostic) console.log('Results did not settle:', diagnostic)
   // The deadline elapsed before results settled. Only this transient
@@ -396,10 +394,7 @@ export async function operating(context, d, i) {
       await p.waitForTimeout(280)
     }
     if (!host(p, 'flightconnections.com')) fail('operator')
-    await panel
-      .locator('.schedule-table-body .schedule-table-row:visible')
-      .first()
-      .waitFor({ timeout: 4500 })
+    await panel.locator('.schedule-table-body .schedule-table-row:visible').first().waitFor({ timeout: 4500 })
     step = 'flights'
     const rows = await panel
       .locator('.schedule-table-body .schedule-table-row:visible')
@@ -555,4 +550,13 @@ export async function receipt(page, d, card) {
   const { legs } = await providers(page, d, card)
   const detail = await checkout(page, d)
   return { ...detail, market: legs }
+}
+
+// Obtain a separate total for the checked-bag filter. Neither the filter
+// alone nor an airline's usual policy is evidence for an individual fare.
+export async function toggleChecked(page, d, selected) {
+  const control = page.getByText('Checked bag', { exact: true }).filter({ visible: true }).first()
+  if (!(await control.isVisible())) fail('unavailable')
+  await choose(page, control)
+  return search(page, d, true, selected)
 }

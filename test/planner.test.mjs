@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { defaults, plan, combine, add, hkDate, recommended, holidays } from '../public/plan.js'
+import { defaults, plan, combine, allowance, add, hkDate, recommended, holidays } from '../public/plan.js'
 import data from '../public/fares.json' with { type: 'json' }
 import { holidays as official } from '../collector/holidays.ts'
 import { makeLeg, cards, skyURL, blocked, isPair } from '../collector/browser.ts'
@@ -83,4 +83,26 @@ test('airport-specific direct quotes require matching dates and nonambiguous fli
   assert.equal(matchCards(d, parsed, [[a], [b]], 1)[0].price, 1801)
   assert.equal(matchCards(d, parsed, [[a, a], [b]], 1).length, 0)
   assert.equal(matchCards(d, parsed, [[a], []], 1).length, 0)
+  const withBag = raw
+    .replace('1 adult, Economy', '1 adult + bag, Economy')
+    .replace('HK$1,801', 'HK$2,223')
+    .replace('Prices include', 'Cabin bag not included. Checked bag included. Prices include')
+  assert.equal(cards(withBag, d).length, 0)
+  assert.equal(cards(raw, d, true).length, 0)
+  assert.equal(
+    cards(withBag.replace('Checked bag included.', 'Checked bag not included.'), d, true).length,
+    0,
+  )
+  const offers = matchCards(d, cards(withBag, d, true), [[a], [b]], 2)
+  assert.equal(offers[0].price, 2223)
+  assert.equal(allowance(offers[0]).status, 'yes')
+  assert.equal(allowance(offers[0], 'cabin').status, 'no')
+  assert.equal(
+    allowance(
+      matchCards(d, cards(withBag.replace('not included', 'included'), d, true), [[a], [b]], 2)[0],
+      'cabin',
+    ).status,
+    'yes',
+  )
+  assert.equal(combine([...offers, ...matchCards(d, parsed, [[a], [b]], 1)], '2026-12-29').length, 2)
 })

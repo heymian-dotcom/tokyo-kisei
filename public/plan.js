@@ -55,7 +55,11 @@ export const duration = (a, b) => (Date.parse(b) - Date.parse(a)) / DAY
 export const clock = (m) =>
   String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')
 export const red = (l) => l.arrive !== l.date || min(l.dep) < 360
-export const key = (q) => q.airport + '-' + q.legs.map((l) => l.date + l.number + l.dep).join('-')
+export const key = (q) =>
+  q.airport +
+  '-' +
+  q.legs.map((l) => l.date + l.number + l.dep).join('-') +
+  (q.bagProduct === 'checked' ? '-checked' : '')
 export const dateKey = (q) => q.legs.map((l) => l.date).join('/')
 export function plan(q, r = defaults) {
   const [out, back] = q.legs
@@ -103,7 +107,7 @@ export function combine(rows, today = hkDate()) {
   // Keep equally timed alternatives from one search together.
   const byId = new Map(),
     last = new Map()
-  const group = (q) => [q.source, q.airport, dateKey(q), q.legs[0].op].join('/')
+  const group = (q) => [q.source, q.airport, dateKey(q), q.legs[0].op, q.bagProduct || ''].join('/')
   for (const q of rows) last.set(group(q), Math.max(last.get(group(q)) || 0, q.observedAt))
   for (const q of rows) {
     if (q.source !== '手入力' && q.observedAt < last.get(group(q))) continue
@@ -141,6 +145,8 @@ export function allowance(q, kind = 'checked') {
   const hold = kind === 'checked'
   const values = [0, 1].map((i) => {
     if (q.source === '手入力') return ['yes', 'no'].includes(q[kind]) ? q[kind] : '?'
+    if (q.source === 'Skyscanner' && q.bagProduct === 'checked' && typeof q.cabinIncluded === 'boolean')
+      return hold || q.cabinIncluded ? 'yes' : 'no'
     if (q.source !== 'TeaFlight') return '?'
     const value = q.bagInfo?.[i]?.split('/')?.[hold ? 1 : 0]
     if (/^[1-9]×[1-9]\d?$/.test(value)) return value
@@ -195,6 +201,11 @@ export function validFare(q, request) {
       q.base <= 0 ||
       q.taxes <= 0 ||
       Math.round(100 * (q.base + q.taxes)) !== Math.round(100 * q.price))
+  )
+    return false
+  if (
+    (q.bagProduct !== undefined || q.cabinIncluded !== undefined) &&
+    !(q.source === 'Skyscanner' && q.bagProduct === 'checked' && typeof q.cabinIncluded === 'boolean')
   )
     return false
   if (q.source === 'Skyscanner' && (q.base !== undefined || q.taxes !== undefined)) return false

@@ -1,5 +1,7 @@
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
+import { combine } from './public/plan.js'
+import { automaticRows, schedule } from './collector/backfill.mjs'
 import { market, valid, failureCode } from './collector/market.mjs'
 
 const mime = {
@@ -72,6 +74,8 @@ export function createApp(lookup = market) {
       )
         return send(res, 404, { error: 'missing' })
       const file = await readFile(new URL('./public' + path, import.meta.url))
+      if (path === '/fares.json' && process.env.KISEI_BACKFILL === '1')
+        return send(res, 200, combine([...JSON.parse(file), ...(await automaticRows())]))
       res.writeHead(200, {
         'Content-Type': mime[path.split('.').at(-1)],
         'Cache-Control': path.endsWith('.png') ? 'public, max-age=86400' : 'no-cache',
@@ -84,7 +88,9 @@ export function createApp(lookup = market) {
 }
 export const server = createApp()
 if (import.meta.main) {
-  server.listen(Number(process.env.PORT || 3000), '0.0.0.0')
+  const port = Number(process.env.PORT || 3000)
+  server.listen(port, '0.0.0.0')
+  if (process.env.KISEI_BACKFILL === '1') schedule(port, process.env.KISEI_AGENT === '1')
   if (process.env.KISEI_AGENT === '1') {
     const { serve } = await import('./collector/agent.mjs')
     await serve()

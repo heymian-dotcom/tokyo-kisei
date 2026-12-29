@@ -19,8 +19,7 @@ export const tables = (airport: string) =>
     'https://www.flightconnections.com/flights-from-hkg-to-hnd',
     'https://www.flightconnections.com/flights-from-hnd-to-hkg',
   ].map((x) => x.replace('hnd', airport.toLowerCase()))
-export const skyURL = (pair: Dates) =>
-  compare(pair.depart, pair.back, pair.airport).replace('zh-HK', 'en-GB')
+export const skyURL = (pair: Dates) => compare(pair.depart, pair.back, pair.airport).replace('zh-HK', 'en-GB')
 export const compact = (s: string) =>
   s
     .replace(/[\u200b-\u200f\ufeff]/g, '')
@@ -50,10 +49,8 @@ const longDate = (s: string) =>
     timeZone: 'UTC',
   })
 const dd = (d: string) => String(Number(d.slice(-2)))
-const shortMonth = (d: string) =>
-  new Date(d).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })
-const weekday = (d: string) =>
-  new Date(d).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })
+const shortMonth = (d: string) => new Date(d).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })
+const weekday = (d: string) => new Date(d).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })
 const skyDate = (d: string) => weekday(d) + ', ' + dd(d) + ' ' + shortMonth(d)
 const agencyDate = (d: string) => weekday(d) + ', ' + shortMonth(d) + ' ' + d.slice(-2)
 export const calendarDate = (d: string) =>
@@ -63,7 +60,14 @@ export const calendarDate = (d: string) =>
   ' ' +
   new Date(d).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })
 export type Pair = [Segment, Segment]
-export type SearchCard = { index: number; price: number; operators: string[]; times: string[] }
+export type SearchCard = {
+  index: number
+  price: number
+  operators: string[]
+  times: string[]
+  bagProduct?: 'checked'
+  cabinIncluded?: boolean
+}
 export type BrowserSale = Dates & {
   market: Pair
   ticket: Pair
@@ -99,12 +103,14 @@ export const isPair = (d: Dates, today: string) =>
 const tokyo = (d: Dates) => (d.airport === 'NRT' ? 'Tokyo Narita' : 'Tokyo Haneda')
 // Accept the actual sorted list, not the amount on a tab or “from” tile.
 // The selector is the result's accessible index, never a CSS position.
-export function cards(raw: string, d: Dates) {
+export function cards(raw: string, d: Dates, checked = false) {
   const s = compact(raw).replaceAll(tokyo(d), 'Tokyo TARGET'),
     result: SearchCard[] = []
   if (
     blocked(s) ||
-    !s.includes('Hong Kong (HKG) - Tokyo (' + d.airport + ') 1 adult, Economy') ||
+    !s.includes(
+      'Hong Kong (HKG) - Tokyo (' + d.airport + (checked ? ') 1 adult + bag, Economy' : ') 1 adult, Economy'),
+    ) ||
     !s.includes('Departure date ' + skyDate(d.depart) + ' • Return date ' + skyDate(d.back)) ||
     !/results sorted by Cheapest/i.test(s) ||
     /Loading results|Checking \d+ of \d+ providers/i.test(s)
@@ -118,6 +124,8 @@ export function cards(raw: string, d: Dates) {
       /separate tickets|split (ticket|booking)/i.test(summary[1])
     )
       continue
+    const explicit = summary[0].match(/Cabin bag (not )?included\. Checked bag included\. ?$/i)
+    if (checked && !explicit) continue
     const price = amount(summary[0].match(new RegExp('^' + money + '\\. '))?.[1] || '')
     const a = summary[0].match(
       /Outbound flight with ([^.]+)\. Departing from Hong Kong Intl at (\d\d:\d\d), arriving in Tokyo TARGET at (\d\d:\d\d)(, one day later)?\. Direct flight taking/,
@@ -136,6 +144,7 @@ export function cards(raw: string, d: Dates) {
       result.push({
         price,
         index: Number(m[1]),
+        ...(checked && explicit ? { bagProduct: 'checked' as const, cabinIncluded: !explicit[1] } : {}),
         operators: [code(a[1]), code(b[1])],
         times: [a[2], a[3], b[2], b[3]],
       })
