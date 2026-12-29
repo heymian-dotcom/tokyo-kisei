@@ -75,7 +75,7 @@ function save(name, value) {
 const prefs = { ...defaults, ...read('prefs', {}) }
 const fav = new Set(read('favorites', [])),
   compare = new Set()
-let currency = read('currency', 'HKD'),
+let currency = read('currency', 'JPY') === 'HKD' ? 'HKD' : 'JPY',
   showSaved = false,
   depart = '',
   back = '',
@@ -91,12 +91,25 @@ let filters = { ...blank }
 const stamp = (t) => new Date(t + 28800000).toISOString().slice(0, 16).replace('T', ' ').replaceAll('-', '/')
 const day = (d) => Number(d.slice(5, 7)) + '/' + Number(d.slice(-2))
 const date = (d) => day(d) + '（' + '日月火水木金土'[weekday(d)] + '）'
-const num = (n) => n.toLocaleString('en-US', { maximumFractionDigits: 2 })
-const money = (hkd, c = currency) =>
-  (c === 'HKD' ? 'HK$' : '¥') + num(c === 'HKD' ? hkd : Math.round(hkd * prefs.rate))
-const price = (q) =>
-  `<strong class="price"><small>${currency === 'HKD' ? 'HK$' : '¥'}</small>${num(currency === 'HKD' ? q.total : Math.round(q.total * prefs.rate))}</strong>`
-const other = (q) => (currency === 'HKD' ? '約 ' + money(q.total, 'JPY') : money(q.total, 'HKD'))
+const num = (n) => n.toLocaleString('ja-JP', { maximumFractionDigits: 2 })
+const unit = () => (currency === 'JPY' ? '円' : 'HK$')
+const formatAmount = (n, c = currency) => (c === 'JPY' ? num(Math.round(n)) + '円' : 'HK$' + num(n))
+const money = (hkd, c = currency) => formatAmount(c === 'JPY' ? hkd * prefs.rate : hkd, c)
+const totalIn = (q, c = currency) => (c === 'JPY' ? q.totalYen : q.total)
+const totalLabel = (q) => formatAmount(totalIn(q))
+const price = (q) => {
+  const amount = num(totalIn(q))
+  const text = currency === 'JPY' ? amount + '<small>円</small>' : '<small>HK$</small>' + amount
+  return `<strong class="price">${text}</strong>`
+}
+const other = (q) =>
+  currency === 'JPY' ? formatAmount(q.total, 'HKD') : '約 ' + formatAmount(q.totalYen, 'JPY')
+const budgetValue = () => {
+  if (!filters.budget || filters.budgetCurrency === currency) return filters.budget
+  return currency === 'JPY'
+    ? Math.round(filters.budget * prefs.rate)
+    : Math.round((filters.budget / prefs.rate) * 100) / 100
+}
 const trip = (q) => date(q.legs[0].date) + '<span class="dash">–</span>' + date(q.legs[1].date)
 const stampLabel = (q) =>
   q.source === '手入力'
@@ -178,7 +191,7 @@ function render() {
           (!bagFilter || allowance(q).status === bagFilter) &&
           (!filters.op || q.legs[0].op === filters.op) &&
           (!filters.red || !q.late) &&
-          (!filters.budget || q.total <= Number(filters.budget)) &&
+          (!filters.budget || totalIn(q, filters.budgetCurrency) <= Number(filters.budget)) &&
           q.nights >= Number(filters.minStay) &&
           (!filters.source || q.source === filters.source),
     )
@@ -213,19 +226,24 @@ function render() {
         ? ''
         : '〜' +
           (dates.at(-1).slice(0, 4) === dates[0].slice(0, 4) ? months.at(-1).split('年')[1] : months.at(-1)))
-    const difference = both ? Math.abs(picks[0].q.total - picks[1].q.total) : 0
+    const difference = both ? Math.abs(totalIn(picks[0].q) - totalIn(picks[1].q)) : 0
     let insight = ''
     if (both) {
       const [less, more] = picks.map((p) => p.q).sort(cheapest)
       const saving = less.leave - more.leave
-      if (saving > 0)
+      if (saving > 0 && difference > 0)
         insight =
-          airports[more.airport] + 'なら、あと' + money(difference) + 'で有給を' + saving + '日節約できます。'
+          airports[more.airport] +
+          'なら、あと' +
+          formatAmount(difference) +
+          'で有給を' +
+          saving +
+          '日節約できます。'
       else if (difference)
         insight =
           airports[less.airport] +
           'の方が' +
-          money(difference) +
+          formatAmount(difference) +
           '安く、' +
           (saving ? '有給も' + -saving + '日少なくて済みます。' : '有給日数は同じです。')
       else insight = '両空港とも同じ料金です。'
@@ -237,7 +255,7 @@ function render() {
       prefs.people +
       '名 ・ 往復税込' +
       (prefs.baggage || prefs.hk || prefs.hnd || prefs.nrt ? '・追加費用込み' : '') +
-      '（参考価格）' +
+      (currency === 'JPY' ? '（日本円換算・目安）' : '（参考価格）') +
       (disclosed ? '<span class="known">預け荷物の条件がわかる運賃から選出</span>' : '') +
       (insight ? '<em>' + insight + '</em>' : '') +
       (old ? '<em>48時間以上前の記録を含みます</em>' : '')
@@ -482,7 +500,7 @@ function settings(kind) {
   } else if (kind === 'budget') {
     title = '費用の設定'
     html = `<p>追加費用はすべて1名あたりの往復分です。航空券に含まれる分は0のままにしてください。</p>
-   <div class="pair">${number('people', '大人（名）', 'min="1" max="8" required')}${number('rate', '1 HKD あたりの円', 'min="0.001" max="1000" step="0.001" required')}</div>
+   <div class="pair">${number('people', '大人（名）', 'min="1" max="8" required')}${number('rate', '1香港ドルあたりの円', 'min="0.001" max="1000" step="0.001" required')}</div>
    <small>初期レートは <a href="https://api.frankfurter.dev/v1/2026-12-28?base=HKD&symbols=JPY" target="_blank" rel="noopener">2026/12/28 Frankfurter</a> の20.739円です。</small>
    <div class="pair">${number('hnd', '羽田からの交通費（円）')}${number('nrt', '成田からの交通費（円）')}</div>
    ${number('hk', '香港側の空港交通費（HK$）')}
@@ -492,7 +510,7 @@ function settings(kind) {
     title = '絞り込み'
     html = `<label>航空会社<select name="op"><option value="">すべて</option>${[...new Set(base().map((q) => q.legs[0].op))].map((op) => `<option value="${op}" ${op === filters.op ? 'selected' : ''}>${airlines[op] || (op === 'XX' ? 'その他' : op)}</option>`).join('')}</select></label>
   ${input('minStay', '最低宿泊数', filters.minStay, 'number', 'min="0" max="34" placeholder="指定なし"')}
-  ${input('budget', '合計金額の上限（HK$）', filters.budget, 'number', 'min="0" step="0.01" placeholder="指定なし"')}
+  ${input('budget', '合計金額の上限（' + unit() + '）', budgetValue(), 'number', `min="0" step="${currency === 'JPY' ? 1 : 0.01}" placeholder="指定なし"`)}
   <label class="check"><input name="red" type="checkbox" ${filters.red ? 'checked' : ''}>深夜便を除く（翌日着・午前6時前の出発）</label>
   <label class="check"><input name="source" type="checkbox" value="TeaFlight" ${filters.source ? 'checked' : ''}>販売サイトで確認した価格のみ</label>`
   }
@@ -515,6 +533,10 @@ function settings(kind) {
       return
     }
     if (kind === 'filters') {
+      if (r.budget && String(budgetValue()) === r.budget) {
+        r.budgetCurrency = filters.budgetCurrency
+        r.budget = filters.budget
+      } else if (r.budget) r.budgetCurrency = currency
       filters = { ...blank, ...r }
       showSaved = false
     } else {
@@ -539,7 +561,7 @@ function dates() {
   const rows = [...groups]
     .map(([pair, group]) => {
       const [a, b] = pair.split('/')
-      return `<button type="button" data-dates="${pair}"><span>${day(a)} – ${day(b)}</span>${['HND', 'NRT'].map((ap) => `<span>${group[ap] ? money(group[ap].total) : '—'}</span>`).join('')}</button>`
+      return `<button type="button" data-dates="${pair}"><span>${day(a)} – ${day(b)}</span>${['HND', 'NRT'].map((ap) => `<span>${group[ap] ? totalLabel(group[ap]) : '—'}</span>`).join('')}</button>`
     })
     .join('')
   modal(
@@ -584,7 +606,7 @@ function detail(q) {
   const variant = byId.get(q.bagProduct === 'checked' ? q.id.slice(0, -8) : q.id + '-checked')
   const alternate =
     variant && allowance(variant).status !== allowance(q).status
-      ? `<button data-detail="${variant.id}">同じ便・預け荷物${allowance(variant).short}　${money(variant.total)} ${icon('right', 15)}</button>`
+      ? `<button data-detail="${variant.id}">同じ便・預け荷物${allowance(variant).short}　${totalLabel(variant)} ${icon('right', 15)}</button>`
       : ''
   modal(
     airports[q.airport] + '（' + q.airport + '）往復',
@@ -597,11 +619,11 @@ function detail(q) {
   <div class="legs">${q.legs.map((l, i) => flight(l, i, q) + `<small>${date(l.date)} ${q.source === '手入力' ? '手入力' : l.number} ・ 直行便${l.date !== l.arrive ? ' ・ ' + day(l.arrive) + ' 着' : ''}</small>`).join('')}</div>
   <div class="amount">${price(q)}<span>${other(q)}</span></div>
   <small>大人${prefs.people}名の見積もり ｜ ${stampLabel(q)} · ${q.source}<br>${stamp(q.observedAt)} 取得（香港時間）</small>
-  ${item('往復航空券（1名・税込）', money(q.price, 'HKD'))}
-  ${q.base ? `<small>運賃 HK$${num(q.base)} ＋ 税金・手数料 HK$${num(q.taxes)}</small>` : ''}
-  ${item('香港の交通費・手荷物等（1名）', money(prefs.hk + prefs.baggage, 'HKD'))}
-  ${item(airports[q.airport] + 'の往復交通費（1名）', '¥' + num(q.local))}
-  <small>1 HKD ≈ ${prefs.rate}円</small>
+  ${item('往復航空券（1名・税込）', money(q.price))}
+  ${q.base ? `<small>運賃 ${money(q.base)} ＋ 税金・手数料 ${money(q.taxes)}</small>` : ''}
+  ${item('香港の交通費・手荷物等（1名）', money(prefs.hk + prefs.baggage))}
+  ${item(airports[q.airport] + 'の往復交通費（1名）', money(q.local / prefs.rate))}
+  <small>換算の目安　1香港ドル ≈ ${prefs.rate}円</small>
   ${bagDetails(q)}
   ${alternate}
   <button id="editBudget">${icon('calc', 16)} 費用の設定</button>
@@ -635,7 +657,9 @@ function detail(q) {
           `${l.date} ${route[i]} ${l.dep} → ${route[i + 1]} ${l.arr}${l.date !== l.arrive ? '（翌日）' : ''} ${q.source === '手入力' ? '' : l.number}`,
       ),
       '往復税込・大人1名 ' +
-        money(q.price, 'HKD') +
+        (currency === 'JPY' && !q.priceYen
+          ? '約' + money(q.price) + '（' + money(q.price, 'HKD') + '）'
+          : money(q.price)) +
         '（' +
         q.source +
         '、' +
@@ -683,7 +707,7 @@ function comparison() {
       .map(
         (q) => `<div>
   <strong>${airports[q.airport]} ${trip(q)}</strong>${logo(q)}
-  ${item('合計', money(q.total) + '（' + (q.total === first.total ? '最安' : '+' + money(q.total - first.total)) + '）')}
+  ${item('合計', totalLabel(q) + '（' + (totalIn(q) === totalIn(first) ? '最安' : '+' + formatAmount(totalIn(q) - totalIn(first))) + '）')}
   ${bagLine(q)}
   ${item('有給休暇', q.leave + '日')}${item('東京滞在', q.nights + '泊・約' + Math.round(q.hours) + '時間')}
   ${q.legs.map((l) => item(q.source === '手入力' ? '手入力' : l.number, l.dep + ' – ' + l.arr + (l.date !== l.arrive ? ' +1' : ''))).join('')}
@@ -698,7 +722,7 @@ function about() {
     `<div class="details"><h3>運賃</h3>
  <p>大人1名の香港発・東京往復直行便（エコノミー、諸税込み）を比較します。往復とも同じ東京の空港を利用します。TeaFlight は販売ページで確認した金額、Skyscanner は検索結果の参考価格です。後者の便名は運航時刻表と航空会社・時刻が一意に一致したものです。</p>
  <p>取得日時は香港時間です。取得した範囲での比較で、現在の最安値や空席を保証するものではありません。オンラインでは日付を指定して「航空券を探す」を押すと、アプリ内で最新価格を確認します。直近5分以内の検索結果は再利用します。画面を開いている間は定期的に更新します。通信できない場合やダウンロード版では以前の記録を表示します。</p><h3>手荷物</h3><p>預け荷物の「あり」「なし」は往復とも確認できた運賃が対象です。販売先が明記していない場合は「未確認」です。機内持込と身の回り品は区別しています。預け荷物を含む検索結果は、同じ便でも別の料金として表示します。</p>
- <h3>合計金額</h3><p>航空券に香港・東京の往復交通費と手荷物等の追加費用を足し、人数を掛けます。初期設定では航空券のみです。宿泊費や食費は含みません。宿泊数は東京到着日から東京出発日までの日付の差です。</p>
+ <h3>合計金額</h3><p>初期表示は日本円です。香港ドルの運賃を「費用の設定」のレートで円に換算し、1円単位で四捨五入します。表示通貨は右上で変更できます。</p><p>航空券に香港・東京の往復交通費と手荷物等の追加費用を足し、人数を掛けます。初期設定では航空券のみです。宿泊費や食費は含みません。宿泊数は東京到着日から東京出発日までの日付の差です。</p>
  <h3>有給日数</h3><p>香港の月〜金の勤務時間に移動・滞在が少しでも重なると、1日分の有給を計上します。出発前の移動・手続きと到着後の移動も含みます。土日と<a target="_blank" rel="noopener" href="https://www.gov.hk/en/about/abouthk/holiday/2027.htm">香港の祝日（2027年末まで）</a>は除きます。</p>
  <h3>おすすめ</h3><p>日付指定なしの場合、預け荷物の条件がわかる日程が3つ以上あれば、その中から選びます。異なる日程から、合計が最安の便、残りで有給日数が最少の便、残りで滞在1時間あたりの費用が最も安い便を選びます。</p>
  <p>設定とお気に入りはこのブラウザに保存します。運賃の検索時に送信するのは空港と日付のみです。</p></div>`,
@@ -871,7 +895,7 @@ function manual() {
         `<label>${label}（往復）<select name="${name}"><option value="">未確認</option><option value="yes">あり</option><option value="no">なし</option></select></label>`,
     )
     .join('')}</div>
-  ${input('price', '大人1名の往復税込運賃（HK$）', '', 'number', 'min="0.01" max="200000" required step="0.01"')}
+  ${input('price', '大人1名の往復税込運賃（' + unit() + '）', '', 'number', currency === 'JPY' ? 'min="1" max="10000000" required step="1"' : 'min="0.01" max="200000" required step="0.01"')}
   ${input('depart', '往路の出発日', depart, 'date', `required min="${minDate}" max="2027-12-30"`)}
   <div class="pair">${input('a', '香港発', '', 'time', 'required')}${input('b', '東京着', '', 'time', 'required')}</div>
   ${input('back', '復路の出発日', back, 'date', `required min="${add(minDate, 1)}" max="2027-12-31"`)}
@@ -908,7 +932,8 @@ function manual() {
       checked: v.checked,
       cabin: v.cabin,
       airport: v.airport,
-      price: Number(v.price),
+      price: currency === 'JPY' ? Number(v.price) / prefs.rate : Number(v.price),
+      ...(currency === 'JPY' ? { priceYen: Number(v.price) } : {}),
       source: '手入力',
       observedAt: now,
     }

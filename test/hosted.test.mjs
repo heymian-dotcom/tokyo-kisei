@@ -58,10 +58,24 @@ test('Pages polls both airports, updates automatically and never leaves the app'
   assert.equal(p.url(), url)
   assert.equal(await p.locator('a[href*="skyscanner"]').count(), 0)
   assert.equal(await p.locator('.pick').count(), 2)
+  assert.equal(await p.inputValue('#currency'), 'JPY')
+  const yen = await p.locator('.pick .price').allTextContents()
+  assert.deepEqual(
+    yen,
+    [1601, 1602].map((v) => Math.round(v * 20.739).toLocaleString('ja-JP') + '円'),
+  )
   assert.match(await p.innerText('#picks'), /1,601/)
   assert.match(await p.innerText('#picks'), /1,602/)
   const count = requests.length
+  // The previous round already shows a success message. Wait for both new
+  // requests before using that message to check completion.
+  const next = ['HND', 'NRT'].map((airport) =>
+    p.waitForRequest(
+      (req) => req.url().endsWith('/search') && JSON.parse(req.postData()).airport === airport,
+    ),
+  )
   await p.clock.fastForward(320000)
+  await Promise.all(next)
   await p.waitForFunction(
     () =>
       document.querySelector('#status').textContent.includes('羽田 1件を取得') &&

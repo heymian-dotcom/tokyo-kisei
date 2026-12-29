@@ -106,3 +106,12 @@ test('airport-specific direct quotes require matching dates and nonambiguous fli
   )
   assert.equal(combine([...offers, ...matchCards(d, parsed, [[a], [b]], 1)], '2026-12-29').length, 2)
 })
+
+test('yen quotes and local transfers stay in yen when the HKD rate changes', () => {
+  const q = { ...sample(), source: '手入力', priceYen: 32051 }
+  for (const rate of [19, 20.739, 21.24]) {
+    const r = { ...defaults, hnd: 3400, people: 2, rate }
+    assert.equal(plan(q, r).totalYen, (32051 + 3400) * 2)
+    assert.equal(plan(sample(), r).totalYen, Math.round((2000 * rate + 3400) * 2))
+  }
+})
