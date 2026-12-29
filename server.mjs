@@ -20,7 +20,8 @@ function send(res, status, data) {
 // One route at a time. Visitors checking the same dates share a public result.
 export function createApp(lookup = market) {
   const cache = new Map()
-  let progress, active,
+  let progress,
+    active,
     pausedUntil = 0
   function search(params, res) {
     const d = Object.fromEntries(['airport', 'depart', 'back'].map((k) => [k, params.get(k)]))
@@ -38,7 +39,11 @@ export function createApp(lookup = market) {
       active = key
       progress = []
       Promise.resolve()
-        .then(() => lookup(d, rows => { progress = rows }))
+        .then(() =>
+          lookup(d, (rows) => {
+            progress = rows
+          }),
+        )
         .then((rows) => {
           cache.set(key, { status: 200, until: Date.now() + (rows.length ? 300000 : 30000), body: rows })
         })

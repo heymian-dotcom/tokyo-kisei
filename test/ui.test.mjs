@@ -26,6 +26,15 @@ test('Japanese planner on phone and desktop', async (t) => {
   }
   await p.setViewportSize({ width: 390, height: 840 })
   assert.equal(await p.locator('.pick').count(), 3)
+  for (const state of ['yes', 'no']) {
+    await click('[data-bag="' + state + '"]')
+    assert.ok(await p.locator('.row').count())
+    const labels = await p
+      .locator('.row .bag:first-child')
+      .evaluateAll((els) => els.map((el) => el.className))
+    assert.ok(labels.every((c) => c === 'bag ' + state))
+  }
+  await click('[data-bag=""]')
   await click('.pick .fav')
   await p.reload()
   await click('#saved')
@@ -33,6 +42,8 @@ test('Japanese planner on phone and desktop', async (t) => {
   await click('#saved')
   await click('.pick [data-detail]')
   assert.match(await content('#panel'), /香港での勤務時間/)
+  assert.match(await content('#panel'), /運賃に含まれる手荷物/)
+  assert.equal(await p.locator('a[href*="skyscanner"]').count(), 0)
   await click('#editWork')
   await p.fill('[name="end"]', '08:00')
   await click('#settings .primary')
@@ -72,11 +83,9 @@ test('Japanese planner on phone and desktop', async (t) => {
     await route.fulfill({ status: 503, json: { error: 'unavailable' } })
   })
   await click('#finder .primary')
-  await p.waitForFunction(() =>
-    document.querySelector('#status').innerText.includes('成田は更新できません'),
-  )
+  await p.waitForFunction(() => document.querySelector('#status').innerText.includes('成田は更新できません'))
   assert.deepEqual(requested, ['HND', 'NRT'])
-  assert.equal(await p.locator('#status a').count(), 2)
+  assert.equal(await p.locator('#status a').count(), 0)
   await p.unroute('**/api/search?*')
   await p.selectOption('#airport', 'NRT')
   let attempts = 0
@@ -87,7 +96,15 @@ test('Japanese planner on phone and desktop', async (t) => {
     if (attempts === 1) return route.fulfill({ status: 202, json: { status: 'searching' } })
     await route.fulfill({
       status: 200,
-      json: [{ ...example, source: 'Skyscanner', observedAt: example.observedAt + 86400000, price: 1333 }],
+      json: [
+        {
+          legs: example.legs,
+          airport: 'NRT',
+          source: 'Skyscanner',
+          observedAt: example.observedAt + 86400000,
+          price: 1333,
+        },
+      ],
     })
   })
   await click('#live')
@@ -121,7 +138,11 @@ test('Japanese planner on phone and desktop', async (t) => {
     d: '21:20',
   }))
     await p.fill('#manualForm [name="' + name + '"]', value)
+  await p.selectOption('#manualForm [name="checked"]', 'yes')
+  await p.selectOption('#manualForm [name="cabin"]', 'no')
   await click('#manualForm .primary')
+  assert.match(await content('.details'), /往復とも あり/)
+  assert.match(await content('.details'), /往復とも なし/)
   assert.match(await content('.details .price'), /2,768/)
   assert.equal(await content('.details .paid b'), '0')
   await click('#remove')

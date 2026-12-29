@@ -10,9 +10,14 @@ export async function serve() {
     const body = JSON.stringify({ ...msg, at: Date.now() })
     const response = await fetch(endpoint + '/agent', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json',
-        'X-Signature': sign(null, Buffer.from(body), key).toString('base64') },
-      body, signal: AbortSignal.timeout(10000), redirect: 'error', cache: 'no-store',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Signature': sign(null, Buffer.from(body), key).toString('base64'),
+      },
+      body,
+      signal: AbortSignal.timeout(10000),
+      redirect: 'error',
+      cache: 'no-store',
     })
     if (!response.ok) throw Error('service ' + response.status)
     return response.json()
@@ -25,11 +30,12 @@ export async function serve() {
         await sleep(9000)
         continue
       }
-      let rows = [], pause = false
-      const post = action => send({ ...d, token, action, rows, pause })
+      let rows = [],
+        pause = false
+      const post = (action) => send({ ...d, token, action, rows, pause })
       const beat = setInterval(() => post('progress').catch(() => {}), 23000)
       try {
-        rows = await market(d, async partial => {
+        rows = await market(d, async (partial) => {
           rows = partial
           await post('progress').catch(() => {})
         })
@@ -39,7 +45,10 @@ export async function serve() {
       } finally {
         clearInterval(beat)
       }
-      await post('finish').catch(async () => { await sleep(2000); await post('finish') })
+      await post('finish').catch(async () => {
+        await sleep(2000)
+        await post('finish')
+      })
       console.log('Completed', airport, rows.length, 'fares')
       if (pause) await sleep(900000)
     } catch (e) {

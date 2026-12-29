@@ -1,4 +1,6 @@
 import {
+  allowance,
+  validFare,
   defaults,
   add,
   hkDate,
@@ -15,11 +17,12 @@ import {
   key,
 } from './plan.js'
 const $ = (id) => document.getElementById(id)
-const staticSite = Boolean(window.KISEI_OFFLINE) || location.protocol === 'file:' || location.hostname.endsWith('.github.io')
-const priceAction = staticSite ? '最新価格を確認' : '価格を更新'
-const dateHint = staticSite
-  ? '取得済みの運賃を比較できます。最新の運賃は各空港のリンクからご確認ください。'
-  : '出発が90日以内、復路が出発から34日以内の旅程で運賃の更新ができます。'
+const offline = Boolean(window.KISEI_OFFLINE) || location.protocol === 'file:'
+const hosted = location.hostname.endsWith('.github.io')
+const service = 'https://kisei-live.naoiyuki.chatgpt.site'
+const dateHint = offline
+  ? 'ダウンロード時点の運賃を比較します。'
+  : '出発は90日以内、復路は出発から34日以内で検索できます。'
 const icons = {
   heart:
     'M20.8 4.7c-2.5-2.4-6.4-2.1-8.8 1-2.4-3.1-6.3-3.4-8.8-1C.7 7.3 1 11.1 3.5 14L12 22l8.5-8c2.5-2.9 2.8-6.7.3-9.3Z',
@@ -40,7 +43,6 @@ const icons = {
   tag: 'M3 3h9l10 10-9 9L3 12z M8 7a1 1 0 1 0 .1 0',
   leaf: 'M4 19C1 9 9 6 20 3c1 12-3 19-14 15M3 22l12-12',
   sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
-  external: 'M14 3h7v7M21 3 10 14M11 5H4v15h15v-7',
   refresh: 'M21 11a9 9 0 1 0-2 7M21 4v7h-7',
 }
 const icon = (name, size = 19) =>
@@ -80,11 +82,13 @@ let currency = read('currency', 'HKD'),
   limit = 8
 let fares = [],
   byId = new Map(),
-  pending = false
+  pending = false,
+  bagFilter = '',
+  generation = 0,
+  featured = []
 const blank = { op: '', red: false, budget: '', minStay: '', source: '' }
 let filters = { ...blank }
-const stamp = (t) =>
-  new Date(t + 28800000).toISOString().slice(0, 16).replace('T', ' ').replaceAll('-', '/')
+const stamp = (t) => new Date(t + 28800000).toISOString().slice(0, 16).replace('T', ' ').replaceAll('-', '/')
 const day = (d) => Number(d.slice(5, 7)) + '/' + Number(d.slice(-2))
 const date = (d) => day(d) + '（' + '日月火水木金土'[weekday(d)] + '）'
 const num = (n) => n.toLocaleString('en-US', { maximumFractionDigits: 2 })
@@ -111,32 +115,42 @@ const leave = (q) => `<span class="paid">${icon('case', 16)}有給 <b>${q.leave}
 const flight = (l, i, q) =>
   `<div class="flight"><span>${i ? '復路' : '往路'}</span><b>${l.dep}</b> ${i ? q.airport : 'HKG'}<div class="line">${icon('plane', 14)}</div><b>${l.arr}${l.arrive !== l.date ? '<sup>+1</sup>' : ''}</b> ${i ? 'HKG' : q.airport}</div>`
 const legs = (q) => q.legs.map((l, i) => flight(l, i, q)).join('')
+function bagLine(q) {
+  const hold = allowance(q),
+    cabin = allowance(q, 'cabin')
+  const chip = (type, a) => {
+    const label =
+      a.status === 'yes' && a.out === a.back && a.out !== 'あり'
+        ? a.out.replace(' × 1個', '').replace(' × ', '×')
+        : a.short
+    return `<span class="bag ${a.status}">${type} <b>${label}</b></span>`
+  }
+  return `<div class="bags">${chip('預け荷物', hold)}${chip('機内持込', cabin)}</div>`
+}
+function bagDetails(q) {
+  const hold = allowance(q),
+    cabin = allowance(q, 'cabin')
+  const line = (type, a) =>
+    item(type, a.out === a.back ? '往復とも ' + a.out : '往路 ' + a.out + ' ／ 復路 ' + a.back)
+  return `<h3>運賃に含まれる手荷物（1名）</h3>
+    ${line('預け荷物', hold)}${line('機内持込', cabin)}
+    <small>${q.source === 'TeaFlight' && q.carryOn === 0 ? '身の回り品は持ち込めます。' : '機内持込は身の回り品を除きます。'}「なし」は無料枠なし、「未確認」は運賃情報に明記されていません。</small>`
+}
 const card = ({ q, label }, i) => `<article class="pick" data-open="${q.id}">
  <div class="top"><span class="badge b${i}">${icon(['tag', 'leaf', 'sun'][i], 16)}${label}</span>${star(q)}</div>
  <div class="trip">${trip(q)}</div>
  <div class="meta">${tag(q)}<span>${q.nights}泊</span>${leave(q)}</div>
  <div class="amount">${price(q)}<span>${other(q)}</span></div>
  <div class="times">香港発 ${q.legs[0].dep} <span>・</span> 香港着 ${day(q.legs[1].arrive)} ${q.legs[1].arr}${q.legs[1].arrive !== q.legs[1].date ? '<em> 翌日</em>' : ''}</div>
+ ${bagLine(q)}
  <div class="bottom">${logo(q)}<button data-detail="${q.id}">詳細を見る ${icon('right', 15)}</button></div>
 </article>`
 const row = (q) => `<article class="row" data-open="${q.id}">
  <div class="identity">${logo(q)}<div class="trip">${trip(q)}</div><div class="meta">${tag(q)}<span>${q.nights}泊</span>${leave(q)}</div></div>
- <div class="legs">${legs(q)}</div>
+ <div class="legs">${legs(q)}${bagLine(q)}</div>
  <div class="rowprice">${price(q)}<small>${stampLabel(q)}<br>${stamp(q.observedAt).slice(5)} 香港時間</small></div>
  <div class="actions">${star(q)}<label><input type="checkbox" data-compare="${q.id}" ${compare.has(q.id) ? 'checked' : ''}> 比較</label><button data-detail="${q.id}">詳細 ${icon('right', 14)}</button></div>
 </article>`
-const skyscanner = (airport, a, b) =>
-  'https://www.skyscanner.com.hk/transport/flights/hkg/' +
-  airport.toLowerCase() +
-  '/' +
-  a.replaceAll('-', '') +
-  '/' +
-  b.replaceAll('-', '') +
-  '/?adultsv2=' +
-  prefs.people +
-  '&cabinclass=economy&currency=HKD&locale=ja-JP&market=HK&preferdirects=true&stops=!oneStop,!twoPlusStops&sortby=cheapest&rtn=1'
-const external = (airport, a, b) =>
-  `<a class="external" target="_blank" rel="noopener noreferrer" href="${skyscanner(airport, a, b)}">${airports[airport]}便をSkyscannerで確認 ${icon('external', 15)}</a>`
 const selectedAirports = () => ($('airport').value ? [$('airport').value] : ['HND', 'NRT'])
 const base = () => combine(fares).map((q) => plan(q, prefs))
 function render() {
@@ -159,6 +173,7 @@ function render() {
         : selectedAirports().includes(q.airport) &&
           (!depart || dateKey(q) === depart + '/' + back) &&
           q.leave <= Number($('leave').value) &&
+          (!bagFilter || allowance(q).status === bagFilter) &&
           (!filters.op || q.legs[0].op === filters.op) &&
           (!filters.red || !q.late) &&
           (!filters.budget || q.total <= Number(filters.budget)) &&
@@ -167,12 +182,23 @@ function render() {
     )
     .sort({ cheapest, fewest, longest, byDate }[$('sort').value])
   const both = depart && selectedAirports().length === 2
+  // For the home recommendations, prioritize fares with a disclosed
+  // checked allowance. The full list still ranks every published price.
+  const known = sorted.filter((q) => ['yes', 'no'].includes(allowance(q).status))
+  const disclosed = !depart && !bagFilter && new Set(known.map(dateKey)).size >= 3
   const picks = both
     ? ['HND', 'NRT'].flatMap((ap) => {
         const q = sorted.filter((q) => q.airport === ap).sort(cheapest)[0]
         return q ? [{ q, label: airports[ap] + 'の最安値' }] : []
       })
-    : recommended(sorted)
+    : recommended(disclosed ? known : sorted)
+  featured = sorted.filter((q) => q.source !== '手入力')
+  $('bagFilter').hidden = showSaved
+  for (const button of $('bagFilter').querySelectorAll('button'))
+    button.setAttribute('aria-pressed', button.dataset.bag === bagFilter)
+  $('live').hidden = offline || showSaved
+  $('live').disabled = pending
+  $('live').querySelector('span').textContent = pending ? '確認中…' : '価格を更新'
   const hide = showSaved || picks.length < (both ? 2 : 3)
   $('picks').classList.toggle('pair-picks', !!both)
   $('pickTitle').textContent = both ? '空港別の最安値' : 'おすすめの帰省プラン'
@@ -184,9 +210,7 @@ function render() {
       (months[0] === months.at(-1)
         ? ''
         : '〜' +
-          (dates.at(-1).slice(0, 4) === dates[0].slice(0, 4)
-            ? months.at(-1).split('年')[1]
-            : months.at(-1)))
+          (dates.at(-1).slice(0, 4) === dates[0].slice(0, 4) ? months.at(-1).split('年')[1] : months.at(-1)))
     const difference = both ? Math.abs(picks[0].q.total - picks[1].q.total) : 0
     let insight = ''
     if (both) {
@@ -194,12 +218,7 @@ function render() {
       const saving = less.leave - more.leave
       if (saving > 0)
         insight =
-          airports[more.airport] +
-          'なら、あと' +
-          money(difference) +
-          'で有給を' +
-          saving +
-          '日節約できます。'
+          airports[more.airport] + 'なら、あと' + money(difference) + 'で有給を' + saving + '日節約できます。'
       else if (difference)
         insight =
           airports[less.airport] +
@@ -217,6 +236,7 @@ function render() {
       '名 ・ 往復税込' +
       (prefs.baggage || prefs.hk || prefs.hnd || prefs.nrt ? '・追加費用込み' : '') +
       '（参考価格）' +
+      (disclosed ? '<span class="known">預け荷物の条件がわかる運賃から選出</span>' : '') +
       (insight ? '<em>' + insight + '</em>' : '') +
       (old ? '<em>48時間以上前の記録を含みます</em>' : '')
   }
@@ -226,11 +246,11 @@ function render() {
     (showSaved ? 'お気に入り' : 'すべての航空券') + ` <small>${sorted.length}件</small>`
   $('filters').hidden = showSaved
   $('filters').classList.toggle('active', Object.values(filters).some(Boolean))
-  const latest = sorted.reduce((max, q) => Math.max(max, q.observedAt), 0)
+  const latest = featured.reduce((max, q) => Math.max(max, q.observedAt), 0)
   const stale = sorted.some((q) => Date.now() - q.observedAt > 172800000)
   const extra = prefs.baggage || prefs.nrt || prefs.hnd || prefs.hk
   $('summary').innerHTML =
-    `<button id="adjust">${icon('calc', 16)} 大人${prefs.people}名・往復税込${extra ? '・追加費用込み' : ''}</button>${latest ? `<span>最終取得 ${stamp(latest)}（香港時間）</span>` : ''}${stale ? '<em>48時間以上前の記録を含みます</em>' : ''}<button id="manual">＋ 運賃を入力</button>${depart && !showSaved ? `<button id="live" ${pending ? 'disabled' : ''}>${icon('refresh', 15)}${priceAction}</button>` : ''}`
+    `<button id="adjust">${icon('calc', 16)} 大人${prefs.people}名・往復税込${extra ? '・追加費用込み' : ''}</button>${latest ? `<span>最終取得 ${stamp(latest)}（香港時間）</span>` : ''}${stale ? '<em>48時間以上前の記録を含みます</em>' : ''}<button id="manual">＋ 運賃を入力</button>`
   $('list').innerHTML =
     sorted.slice(0, limit).map(row).join('') ||
     `<div class="empty">${showSaved ? 'ハートを押すと、ここに航空券を保存できます。' : '条件に合う運賃の記録がありません。'}<br><button id="reset">${showSaved ? '一覧に戻る' : '条件をリセット'}</button></div>`
@@ -264,6 +284,8 @@ function close() {
 function reset() {
   showSaved = false
   depart = back = ''
+  bagFilter = ''
+  cancelLookup()
   $('airport').value = ''
   $('leave').value = '99'
   filters = { ...blank }
@@ -272,6 +294,7 @@ function reset() {
   render()
 }
 function change() {
+  cancelLookup()
   showSaved = false
   limit = 8
   $('status').innerHTML = ''
@@ -280,64 +303,165 @@ function change() {
 function enterResults() {
   $('finder').scrollIntoView({ block: 'start', behavior: 'smooth' })
 }
-async function live() {
-  if (!depart) return
-  if (pending) {
-    toast('検索中です。終了後にもう一度お試しください。')
+function cancelLookup() {
+  generation++
+  pending = false
+}
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+function ingest(rows) {
+  if (!rows.length) return
+  fares = combine([...fares, ...rows])
+  const recent = combine([...read('recent', []).filter((q) => validFare(q)), ...rows])
+  save('recent', recent.sort((a, b) => b.observedAt - a.observedAt).slice(0, 350))
+  render()
+}
+async function board() {
+  if (offline) return
+  let available = !hosted
+  const sources = ['fares.json']
+  if (hosted) sources.push(service + '/recent')
+  await Promise.allSettled(
+    sources.map(async (url) => {
+      const res = await fetch(url, {
+        cache: 'no-store',
+        credentials: 'omit',
+        redirect: 'error',
+        signal: AbortSignal.timeout(12000),
+      })
+      if (!res.ok) return
+      const data = await res.json()
+      if (!Array.isArray(data)) return
+      if (url === service + '/recent') available = true
+      const recent = data.filter((q) => validFare(q))
+      if (recent.some((q) => !byId.has(key(q)) || byId.get(key(q)).observedAt < q.observedAt)) {
+        fares = combine([...fares, ...recent])
+        render()
+      }
+    }),
+  )
+  return available
+}
+async function query(pair, run, notify) {
+  const started = Date.now()
+  let seen = 0
+  while (run === generation && Date.now() - started < 400000) {
+    const response = await fetch(hosted ? service + '/search' : '/api/search?' + new URLSearchParams(pair), {
+      method: 'POST',
+      credentials: 'omit',
+      redirect: 'error',
+      cache: 'no-store',
+      ...(hosted
+        ? { body: JSON.stringify(pair), headers: { 'Content-Type': 'text/plain;charset=UTF-8' } }
+        : { headers: { 'X-Kisei': '1' } }),
+      signal: AbortSignal.timeout(16000),
+    })
+    if (run !== generation) return
+    if (response.status === 429) {
+      notify('順番待ちです…')
+      await wait(5200)
+      continue
+    }
+    if (!response.ok) throw Error('unavailable')
+    const data = await response.json()
+    const partial = response.status === 202
+    const rows = partial ? data.rows || [] : data
+    if (!Array.isArray(rows) || !rows.every((q) => validFare(q, pair))) throw Error('invalid')
+    if (run !== generation) return
+    if (rows.length && (!partial || !seen)) {
+      seen = rows.length
+      ingest(rows)
+    }
+    if (!partial) {
+      if (!rows.length) throw Error('missing')
+      return rows
+    }
+    notify(
+      seen
+        ? seen + '件の参考価格を取得。手荷物を確認中…'
+        : data.status === 'queued'
+          ? '順番待ちです…'
+          : 'の運賃と時刻表を確認中…',
+    )
+    await wait(hosted ? 3600 : 2400)
+  }
+  throw Error('timeout')
+}
+async function live(auto = false) {
+  if (offline) {
+    $('status').textContent = 'オフライン版です。ダウンロード時点の記録を表示しています。'
     return
   }
-  const pair = { depart, back },
-    targets = selectedAirports()
-  const unchanged = () =>
-    pair.depart === depart &&
-    pair.back === back &&
-    targets.join() === selectedAirports().join() &&
-    !showSaved
-  const links = targets.map((t) => external(t, depart, back)).join(' ')
+  if (pending || showSaved) return
+  const run = ++generation
+  // Without dates, refresh the cheapest matching itinerary at each airport.
+  const pairs = selectedAirports().flatMap((airport) => {
+    if (depart) return [{ airport, depart, back }]
+    const first = featured
+      .filter(
+        (q) => q.airport === airport && q.legs[0].date > hkDate() && q.legs[0].date <= add(hkDate(), 90),
+      )
+      .sort(cheapest)[0]
+    if (!first || (auto && Date.now() - first.observedAt < 300000)) return []
+    return [{ airport, depart: first.legs[0].date, back: first.legs[1].date }]
+  })
+  if (!pairs.length) {
+    if (!auto) dates()
+    return
+  }
   if (
-    depart > add(hkDate(), 90) ||
-    duration(depart, back) > 34 ||
-    back >= '2027-12-31' ||
-    staticSite
+    pairs.some(
+      (d) =>
+        d.depart <= hkDate() ||
+        d.depart > add(hkDate(), 90) ||
+        duration(d.depart, d.back) > 34 ||
+        d.back >= '2027-12-31',
+    )
   ) {
-    $('status').innerHTML = '指定日の最新運賃は比較サイトでご確認ください。 ' + links
+    $('status').textContent = 'この日程は更新対象外です。' + dateHint
     return
   }
   pending = true
+  render()
   const messages = []
+  let failures = 0
+  const show = () => {
+    if (run === generation) $('status').innerHTML = messages.join('　')
+  }
   try {
-    for (const airport of targets) {
-      if (!unchanged()) break
-      render()
-      $('status').innerHTML =
-        `<span class="spin"></span>${messages.join('　')} ${airports[airport]}便の運賃と時刻表を確認中…（1〜2分程度） ${links}`
+    const lookup = async (pair, i) => {
+      if (run !== generation) return
+      const label = airports[pair.airport] + (depart ? '' : ' ' + day(pair.depart) + '–' + day(pair.back))
+      const notify = (state) => {
+        messages[i] = '<span class="spin"></span>' + label + state
+        show()
+      }
+      notify('便を検索中…')
       try {
-        let response
-        const start = Date.now()
-        do {
-          if (!unchanged()) return
-          if (Date.now() - start > 180000) throw Error()
-          response = await fetch('/api/search?' + new URLSearchParams({ ...pair, airport }), {
-            method: 'POST',
-            headers: { 'X-Kisei': '1' },
-            signal: AbortSignal.timeout(20000),
-          })
-          if ([202, 429].includes(response.status)) await new Promise((done) => setTimeout(done, 2500))
-        } while ([202, 429].includes(response.status))
-        if (!response.ok) throw Error()
-        const rows = await response.json()
-        if (!rows.length) throw Error()
-        fares.push(...rows)
-        save('recent', combine([...read('recent', []), ...rows]).slice(-350))
-        messages.push(airports[airport] + ' ' + rows.length + '件を取得')
+        const rows = await query(pair, run, notify)
+        if (!rows || run !== generation) return
+        const time = Math.max(...rows.map((q) => q.observedAt))
+        messages[i] = label + ' ' + rows.length + '件を取得（' + stamp(time).slice(5) + ' 香港時間）'
       } catch {
-        messages.push(airports[airport] + 'は更新できませんでした。取得済みの記録のみ表示します。')
+        failures++
+        messages[i] = label + 'は更新できませんでした。取得済みの記録のみ表示します。'
+      }
+      show()
+    }
+    if (hosted) await Promise.all(pairs.map(lookup))
+    else for (const [i, pair] of pairs.entries()) await lookup(pair, i)
+    if (hosted && run === generation && failures === pairs.length) {
+      await board()
+      if (run === generation) {
+        messages.length = 0
+        messages.push('現在、リアルタイム検索を利用できません。取得済みの運賃と確認日時を表示します。')
       }
     }
   } finally {
-    pending = false
-    render()
-    if (unchanged()) $('status').innerHTML = messages.join('　') + ' ' + links
+    if (run === generation) {
+      pending = false
+      render()
+      show()
+    }
   }
 }
 const input = (name, title, value, type = 'number', attr = 'min="0" max="1000000" step="0.01" required') =>
@@ -431,7 +555,7 @@ function dates() {
     back = b
     close()
     change()
-    if (staticSite && depart) live()
+    if (depart && (hosted || offline)) live()
   }
   $('any').onclick = () => set('', '')
   form
@@ -455,13 +579,6 @@ function dates() {
 const item = (label, value) => `<div class="item"><span>${label}</span><strong>${value}</strong></div>`
 function detail(q) {
   const [a, b] = q.legs
-  const bags = q.bagInfo?.map((v) => v.split('/')[1])
-  const info =
-    bags && bags.every((v) => v !== '?')
-      ? '預け荷物（往路・復路） ' + bags.join(' kg / ') + ' kg'
-      : q.carryOn === 0
-        ? '身の回り品のみ。機内持込手荷物・預け荷物は別料金です。'
-        : '手荷物の条件は予約先でご確認ください。'
   modal(
     airports[q.airport] + '（' + q.airport + '）往復',
     `<div class="details">
@@ -477,7 +594,8 @@ function detail(q) {
   ${q.base ? `<small>運賃 HK$${num(q.base)} ＋ 税金・手数料 HK$${num(q.taxes)}</small>` : ''}
   ${item('香港の交通費・手荷物等（1名）', money(prefs.hk + prefs.baggage, 'HKD'))}
   ${item(airports[q.airport] + 'の往復交通費（1名）', '¥' + num(q.local))}
-  <small>${info} 1 HKD ≈ ${prefs.rate}円</small>
+  <small>1 HKD ≈ ${prefs.rate}円</small>
+  ${bagDetails(q)}
   <button id="editBudget">${icon('calc', 16)} 費用の設定</button>
   <h3>有給休暇 ${q.leave}日</h3>
   <p>香港での勤務時間は${prefs.start}〜${prefs.end}。${day(q.start)} ${q.required}までに会社を出発し、帰りは${day(q.finish)} ${q.ready}に出社できる想定です。</p>
@@ -486,9 +604,8 @@ function detail(q) {
   <button id="editWork">${icon('settings', 16)} 勤務設定</button>
   <p>運賃・空席は変動します。予約先で便名、日付、手荷物、最終金額をご確認ください。</p>
   ${q.source === '手入力' ? '<button id="remove">入力した運賃を削除</button>' : ''}
-  ${external(q.airport, a.date, b.date)}
   <button id="copyTrip">旅程と航空券代をコピー</button><textarea id="shareText" hidden readonly aria-label="旅程と航空券代"></textarea>
-  <button id="recheck">${icon('refresh', 16)}${staticSite ? 'この日程で両空港を比較' : 'この日程で両空港を再検索'}</button>
+  <button id="recheck">${icon('refresh', 16)}${offline ? 'この日程で両空港を比較' : 'この日程で両空港を再検索'}</button>
  </div>`,
   )
   if ($('remove'))
@@ -516,6 +633,13 @@ function detail(q) {
         '、' +
         stamp(q.observedAt) +
         ' 香港時間）',
+      ...[
+        ['預け荷物', 'checked'],
+        ['機内持込', 'cabin'],
+      ].map(([type, k]) => {
+        const a = allowance(q, k)
+        return type + '　往路 ' + a.out + ' ／ 復路 ' + a.back
+      }),
       '最新価格・空席は予約先でご確認ください。',
     ].join('\n')
     const button = $('copyTrip'),
@@ -552,6 +676,7 @@ function comparison() {
         (q) => `<div>
   <strong>${airports[q.airport]} ${trip(q)}</strong>${logo(q)}
   ${item('合計', money(q.total) + '（' + (q.total === first.total ? '最安' : '+' + money(q.total - first.total)) + '）')}
+  ${bagLine(q)}
   ${item('有給休暇', q.leave + '日')}${item('東京滞在', q.nights + '泊・約' + Math.round(q.hours) + '時間')}
   ${q.legs.map((l) => item(q.source === '手入力' ? '手入力' : l.number, l.dep + ' – ' + l.arr + (l.date !== l.arrive ? ' +1' : ''))).join('')}
   <button data-detail="${q.id}">詳細を見る ${icon('right', 15)}</button></div>`,
@@ -564,10 +689,10 @@ function about() {
     '計算方法とデータ',
     `<div class="details"><h3>運賃</h3>
  <p>大人1名の香港発・東京往復直行便（エコノミー、諸税込み）を比較します。往復とも同じ東京の空港を利用します。TeaFlight は販売ページで確認した金額、Skyscanner は検索結果の参考価格です。後者の便名は運航時刻表と航空会社・時刻が一意に一致したものです。</p>
- <p>取得日時は香港時間です。取得した範囲での比較で、現在の最安値や空席を保証するものではありません。サーバー版では日付を指定して「航空券を探す」を押すと、比較サイトの価格を更新します。直近5分以内の検索結果は再利用します。GitHub Pages 版とダウンロード版では比較サイトのリンクから最新運賃を確認できます。</p>
+ <p>取得日時は香港時間です。取得した範囲での比較で、現在の最安値や空席を保証するものではありません。オンラインでは日付を指定して「航空券を探す」を押すと、アプリ内で最新価格を確認します。直近5分以内の検索結果は再利用します。画面を開いている間は定期的に更新します。通信できない場合やダウンロード版では以前の記録を表示します。</p><h3>手荷物</h3><p>預け荷物の「あり」「なし」は往復とも確認できた運賃が対象です。販売先が明記していない場合は「未確認」です。機内持込と身の回り品は区別しています。</p>
  <h3>合計金額</h3><p>航空券に香港・東京の往復交通費と手荷物等の追加費用を足し、人数を掛けます。初期設定では航空券のみです。宿泊費や食費は含みません。宿泊数は東京到着日から東京出発日までの日付の差です。</p>
  <h3>有給日数</h3><p>香港の月〜金の勤務時間に移動・滞在が少しでも重なると、1日分の有給を計上します。出発前の移動・手続きと到着後の移動も含みます。土日と<a target="_blank" rel="noopener" href="https://www.gov.hk/en/about/abouthk/holiday/2027.htm">香港の祝日（2027年末まで）</a>は除きます。</p>
- <h3>おすすめ</h3><p>異なる日程から、合計が最安の便、残りで有給日数が最少の便、残りで滞在1時間あたりの費用が最も安い便を選びます。</p>
+ <h3>おすすめ</h3><p>日付指定なしの場合、預け荷物の条件がわかる日程が3つ以上あれば、その中から選びます。異なる日程から、合計が最安の便、残りで有給日数が最少の便、残りで滞在1時間あたりの費用が最も安い便を選びます。</p>
  <p>設定とお気に入りはこのブラウザに保存します。運賃の検索時に送信するのは空港と日付のみです。</p></div>`,
   )
 }
@@ -577,7 +702,21 @@ document.querySelector('.brand').onclick = (e) => {
   reset()
   window.scrollTo({ top: 0 })
 }
-$('airport').onchange = $('leave').onchange = change
+$('bagFilter').onclick = (e) => {
+  const btn = e.target.closest('button')
+  if (!btn) return
+  bagFilter = btn.dataset.bag
+  limit = 8
+  render()
+}
+$('leave').onchange = () => {
+  limit = 8
+  render()
+}
+$('airport').onchange = () => {
+  change()
+  if (depart && hosted) live()
+}
 $('sort').onchange = () => {
   limit = 8
   render()
@@ -590,11 +729,14 @@ $('currency').onchange = (e) => {
 }
 $('finder').onsubmit = (e) => {
   e.preventDefault()
-  change()
+  if (!pending || showSaved) {
+    change()
+    live()
+  }
   enterResults()
-  if (depart) live()
 }
 $('saved').onclick = () => {
+  cancelLookup()
   showSaved = !showSaved
   limit = 8
   $('status').innerHTML = ''
@@ -611,8 +753,7 @@ $('about').onclick = about
 $('modal').addEventListener('click', (e) => {
   if (e.target !== $('modal')) return
   const box = $('modal').getBoundingClientRect()
-  if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)
-    close()
+  if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) close()
 })
 document.addEventListener('change', (e) => {
   const id = e.target.dataset.compare
@@ -671,13 +812,31 @@ document.addEventListener('click', (e) => {
   if (article && !e.target.closest('input,label')) detail(byId.get(article.dataset.open))
 })
 async function init() {
+  const cached = read('recent', []).filter((q) => validFare(q))
+  fares = [...cached, ...read('custom', [])]
   try {
-    const stored = window.KISEI_OFFLINE || (await (await fetch('fares.json')).json())
-    fares = [...stored, ...read('recent', []), ...read('custom', [])]
-    render()
+    const stored = window.KISEI_OFFLINE || (await (await fetch('fares.json', { cache: 'no-cache' })).json())
+    fares.push(...stored.filter((q) => validFare(q)))
   } catch {
-    $('status').textContent = 'データを読み込めませんでした。ページを再読み込みしてください。'
+    $('status').textContent = 'データを読み込めませんでした。日付を選んで再検索してください。'
   }
+  render()
+  if (offline) return
+  if (hosted) {
+    const run = generation
+    board().then((available) => {
+      if (available && run === generation && !document.hidden && !$('modal').open && !depart) live(true)
+    })
+  }
+  let refreshed = Date.now()
+  async function autoRefresh() {
+    if (document.hidden || $('modal').open || pending || showSaved || Date.now() - refreshed < 300000) return
+    refreshed = Date.now()
+    const available = await board()
+    if (available && !document.hidden && !$('modal').open) live(true)
+  }
+  setInterval(autoRefresh, 60000)
+  document.addEventListener('visibilitychange', autoRefresh)
 }
 init()
 function manual() {
@@ -690,6 +849,15 @@ function manual() {
   <label>航空会社<select name="op">${Object.entries(airlines)
     .map(([code, name]) => `<option value="${code}">${name}</option>`)
     .join('')}<option value="XX">その他</option></select></label></div>
+  <div class="pair">${[
+    ['checked', '預け荷物'],
+    ['cabin', '機内持込'],
+  ]
+    .map(
+      ([name, label]) =>
+        `<label>${label}（往復）<select name="${name}"><option value="">未確認</option><option value="yes">あり</option><option value="no">なし</option></select></label>`,
+    )
+    .join('')}</div>
   ${input('price', '大人1名の往復税込運賃（HK$）', '', 'number', 'min="0.01" max="200000" required step="0.01"')}
   ${input('depart', '往路の出発日', depart, 'date', `required min="${minDate}" max="2027-12-30"`)}
   <div class="pair">${input('a', '香港発', '', 'time', 'required')}${input('b', '東京着', '', 'time', 'required')}</div>
@@ -722,7 +890,15 @@ function manual() {
         '直行便の所要時間と日付の前後関係をご確認ください。東京は香港より1時間進んでいます。'
       return
     }
-    const q = { legs, airport: v.airport, price: Number(v.price), source: '手入力', observedAt: now }
+    const q = {
+      legs,
+      checked: v.checked,
+      cabin: v.cabin,
+      airport: v.airport,
+      price: Number(v.price),
+      source: '手入力',
+      observedAt: now,
+    }
     fares.push(q)
     save(
       'custom',

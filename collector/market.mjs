@@ -49,8 +49,11 @@ export async function market(d, report = () => {}) {
     if (!rows.length) return []
     await report(rows)
     const schedule = rows[0].legs
-    const card = cards.find((c) => schedule.every((l, i) =>
-      l.op === c.operators[i] && l.dep === c.times[2*i] && l.arr === c.times[2*i+1]))
+    const card = cards.find((c) =>
+      schedule.every(
+        (l, i) => l.op === c.operators[i] && l.dep === c.times[2 * i] && l.arr === c.times[2 * i + 1],
+      ),
+    )
     try {
       const data = await receipt(page, d, card)
       const sale = saleQuote({ ...data, schedule }, Date.now())

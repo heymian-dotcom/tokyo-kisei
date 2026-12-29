@@ -56,6 +56,15 @@
         </label>
         <button class="primary" type="submit"><i data-icon="search"></i>航空券を探す</button>
       </form>
+      <div class="farebar">
+        <div id="bagFilter" role="group" aria-label="往復の預け荷物">
+          <span>預け荷物</span>
+          <button data-bag="" aria-pressed="true">すべて</button>
+          <button data-bag="yes" aria-pressed="false">あり</button>
+          <button data-bag="no" aria-pressed="false">なし</button>
+        </div>
+        <button id="live"><i data-icon="refresh"></i><span>価格を更新</span></button>
+      </div>
       <div id="status" role="status"></div>
       <section id="highlights">
         <div class="heading">

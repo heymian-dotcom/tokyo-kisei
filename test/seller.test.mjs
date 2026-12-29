@@ -28,3 +28,18 @@ test('Narita receipt requires correct airport, overnight date and taxes', () => 
   different[1].number = 'UO871'
   assert.equal(saleQuote({ ...sale, schedule: different }, when), undefined)
 })
+
+test('actual receipt text distinguishes baggage for each direction', () => {
+  const none =
+    'Personal Item Implemented according to airline regulations Carry-on Bag No free carry-on baggage Check-in Bag No free checked baggage'
+  const included =
+    'Carry-on Bag 1 piece(s) per person, 7 kg/piece Check-in Bag 2 piece(s) per person, 23 kg/piece'
+  const text = (a, b) => receipt + ' Baggage Depart ' + a + ' Return ' + b + ' Change & Refund Policy'
+  const seller = sellerData(text(none, none), d, when)
+  const quote = saleQuote({ ...seller, market: seller.ticket, schedule: seller.ticket }, when)
+  assert.equal(quote.checkedBags, 0)
+  assert.equal(quote.carryOn, 0)
+  assert.deepEqual(quote.bagInfo, ['0/0', '0/0'])
+  assert.deepEqual(sellerData(text(none, included), d, when).bagInfo, ['0/0', '1×7/2×23'])
+  assert.equal(sellerData(receipt, d, when).checkedBags, 'unknown')
+})

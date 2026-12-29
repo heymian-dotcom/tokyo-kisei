@@ -40,7 +40,7 @@ test('the single file works without network access or a hosted origin', async (t
   )
   if (amounts[0] === 1789 && amounts[1] === 1767) assert.match(insight, /HK\$22で有給を1日節約/)
   await p.click('#finder .primary')
-  assert.equal(await p.locator('#status a').count(), 2)
+  assert.equal(await p.locator('#status a').count(), 0)
   await p.locator('.pick [data-detail]').first().click()
   await p.click('#copyTrip')
   assert.match(await p.inputValue('#shareText'), /香港 ⇄ 東京/)
