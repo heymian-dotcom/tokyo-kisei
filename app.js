@@ -103,7 +103,9 @@ const stampLabel = (q) =>
     ? '自分で入力した料金'
     : q.source === 'TeaFlight'
       ? '販売サイト確認価格'
-      : '比較サイト参考価格'
+      : q.bagProduct === 'checked'
+        ? '預け荷物込みの参考価格'
+        : '比較サイト参考価格'
 const logo = (q) => {
   const op = q.legs[0].op
   return `<span class="airline">${op !== 'XX' && airlines[op] ? `<img src="air/${op}.png" alt="">` : ''}${airlines[op] || (op === 'XX' ? 'その他' : op)}</span>`
@@ -121,7 +123,7 @@ function bagLine(q) {
   const chip = (type, a) => {
     const label =
       a.status === 'yes' && a.out === a.back && a.out !== 'あり'
-        ? a.out.replace(' × 1個', '').replace(' × ', '×')
+        ? 'あり ' + a.out.replace(' × 1個', '').replace(' × ', '×')
         : a.short
     return `<span class="bag ${a.status}">${type} <b>${label}</b></span>`
   }
@@ -367,7 +369,7 @@ async function query(pair, run, notify) {
     const rows = partial ? data.rows || [] : data
     if (!Array.isArray(rows) || !rows.every((q) => validFare(q, pair))) throw Error('invalid')
     if (run !== generation) return
-    if (rows.length && (!partial || !seen)) {
+    if (rows.length && (!partial || rows.length > seen)) {
       seen = rows.length
       ingest(rows)
     }
@@ -555,7 +557,7 @@ function dates() {
     back = b
     close()
     change()
-    if (depart && (hosted || offline)) live()
+    if (depart) live()
   }
   $('any').onclick = () => set('', '')
   form
@@ -579,6 +581,11 @@ function dates() {
 const item = (label, value) => `<div class="item"><span>${label}</span><strong>${value}</strong></div>`
 function detail(q) {
   const [a, b] = q.legs
+  const variant = byId.get(q.bagProduct === 'checked' ? q.id.slice(0, -8) : q.id + '-checked')
+  const alternate =
+    variant && allowance(variant).status !== allowance(q).status
+      ? `<button data-detail="${variant.id}">同じ便・預け荷物${allowance(variant).short}　${money(variant.total)} ${icon('right', 15)}</button>`
+      : ''
   modal(
     airports[q.airport] + '（' + q.airport + '）往復',
     `<div class="details">
@@ -596,6 +603,7 @@ function detail(q) {
   ${item(airports[q.airport] + 'の往復交通費（1名）', '¥' + num(q.local))}
   <small>1 HKD ≈ ${prefs.rate}円</small>
   ${bagDetails(q)}
+  ${alternate}
   <button id="editBudget">${icon('calc', 16)} 費用の設定</button>
   <h3>有給休暇 ${q.leave}日</h3>
   <p>香港での勤務時間は${prefs.start}〜${prefs.end}。${day(q.start)} ${q.required}までに会社を出発し、帰りは${day(q.finish)} ${q.ready}に出社できる想定です。</p>
@@ -689,7 +697,7 @@ function about() {
     '計算方法とデータ',
     `<div class="details"><h3>運賃</h3>
  <p>大人1名の香港発・東京往復直行便（エコノミー、諸税込み）を比較します。往復とも同じ東京の空港を利用します。TeaFlight は販売ページで確認した金額、Skyscanner は検索結果の参考価格です。後者の便名は運航時刻表と航空会社・時刻が一意に一致したものです。</p>
- <p>取得日時は香港時間です。取得した範囲での比較で、現在の最安値や空席を保証するものではありません。オンラインでは日付を指定して「航空券を探す」を押すと、アプリ内で最新価格を確認します。直近5分以内の検索結果は再利用します。画面を開いている間は定期的に更新します。通信できない場合やダウンロード版では以前の記録を表示します。</p><h3>手荷物</h3><p>預け荷物の「あり」「なし」は往復とも確認できた運賃が対象です。販売先が明記していない場合は「未確認」です。機内持込と身の回り品は区別しています。</p>
+ <p>取得日時は香港時間です。取得した範囲での比較で、現在の最安値や空席を保証するものではありません。オンラインでは日付を指定して「航空券を探す」を押すと、アプリ内で最新価格を確認します。直近5分以内の検索結果は再利用します。画面を開いている間は定期的に更新します。通信できない場合やダウンロード版では以前の記録を表示します。</p><h3>手荷物</h3><p>預け荷物の「あり」「なし」は往復とも確認できた運賃が対象です。販売先が明記していない場合は「未確認」です。機内持込と身の回り品は区別しています。預け荷物を含む検索結果は、同じ便でも別の料金として表示します。</p>
  <h3>合計金額</h3><p>航空券に香港・東京の往復交通費と手荷物等の追加費用を足し、人数を掛けます。初期設定では航空券のみです。宿泊費や食費は含みません。宿泊数は東京到着日から東京出発日までの日付の差です。</p>
  <h3>有給日数</h3><p>香港の月〜金の勤務時間に移動・滞在が少しでも重なると、1日分の有給を計上します。出発前の移動・手続きと到着後の移動も含みます。土日と<a target="_blank" rel="noopener" href="https://www.gov.hk/en/about/abouthk/holiday/2027.htm">香港の祝日（2027年末まで）</a>は除きます。</p>
  <h3>おすすめ</h3><p>日付指定なしの場合、預け荷物の条件がわかる日程が3つ以上あれば、その中から選びます。異なる日程から、合計が最安の便、残りで有給日数が最少の便、残りで滞在1時間あたりの費用が最も安い便を選びます。</p>
@@ -715,7 +723,7 @@ $('leave').onchange = () => {
 }
 $('airport').onchange = () => {
   change()
-  if (depart && hosted) live()
+  if (depart && !offline) live()
 }
 $('sort').onchange = () => {
   limit = 8
@@ -778,7 +786,12 @@ document.addEventListener('click', (e) => {
       return
     }
     if (btn.dataset.detail) {
-      detail(byId.get(btn.dataset.detail))
+      const selected = byId.get(btn.dataset.detail)
+      if (selected) detail(selected)
+      else {
+        close()
+        toast('運賃が更新されました。一覧から選び直してください。')
+      }
       return
     }
     switch (btn.id) {
@@ -822,7 +835,7 @@ async function init() {
   }
   render()
   if (offline) return
-  if (hosted) {
+  if (hosted || location.hostname.endsWith('.preview.chatgpt.site')) {
     const run = generation
     board().then((available) => {
       if (available && run === generation && !document.hidden && !$('modal').open && !depart) live(true)
