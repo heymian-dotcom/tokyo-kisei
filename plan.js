@@ -81,12 +81,16 @@ export function plan(q, r = defaults) {
     days.push({ date, kind })
   }
   const local = r[q.airport.toLowerCase()]
-  const per = q.price + r.hk + r.baggage + local / r.rate
+  // Retain the amount and denomination entered by the user across rate changes.
+  const ticket = q.source === '手入力' && q.priceYen > 0 ? q.priceYen / r.rate : q.price
+  const per = ticket + r.hk + r.baggage + local / r.rate
   const total = Math.round(per * r.people * 100) / 100
   const hours = duration(out.arrive, back.date) * 24 + (min(back.dep) - min(out.arr)) / 60
   return {
     ...q,
     id: key(q),
+    price: ticket,
+    totalYen: Math.round(per * r.people * r.rate),
     days,
     leave: days.filter((x) => x.kind === '有給休暇').length,
     nights: duration(out.arrive, back.date),
