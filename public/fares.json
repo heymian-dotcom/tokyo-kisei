@@ -3748,5 +3748,941 @@
     ],
     "price": 1826,
     "observedAt": 1798542207961
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO652",
+        "op": "UO",
+        "date": "2027-01-31",
+        "arrive": "2027-01-31",
+        "dep": "14:55",
+        "arr": "20:00"
+      },
+      {
+        "number": "UO871",
+        "op": "UO",
+        "date": "2027-02-05",
+        "arrive": "2027-02-05",
+        "dep": "16:55",
+        "arr": "21:20"
+      }
+    ],
+    "price": 1753,
+    "observedAt": 1798542363481
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO652",
+        "op": "UO",
+        "date": "2027-01-31",
+        "arrive": "2027-01-31",
+        "dep": "14:55",
+        "arr": "20:00"
+      },
+      {
+        "number": "UO849",
+        "op": "UO",
+        "date": "2027-02-05",
+        "arrive": "2027-02-05",
+        "dep": "15:25",
+        "arr": "19:50"
+      }
+    ],
+    "price": 1753,
+    "observedAt": 1798542363481
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO854",
+        "op": "UO",
+        "date": "2027-01-31",
+        "arrive": "2027-01-31",
+        "dep": "02:00",
+        "arr": "07:05"
+      },
+      {
+        "number": "UO871",
+        "op": "UO",
+        "date": "2027-02-05",
+        "arrive": "2027-02-05",
+        "dep": "16:55",
+        "arr": "21:20"
+      }
+    ],
+    "price": 1773,
+    "observedAt": 1798542363481
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO854",
+        "op": "UO",
+        "date": "2027-01-31",
+        "arrive": "2027-01-31",
+        "dep": "02:00",
+        "arr": "07:05"
+      },
+      {
+        "number": "UO849",
+        "op": "UO",
+        "date": "2027-02-05",
+        "arrive": "2027-02-05",
+        "dep": "15:25",
+        "arr": "19:50"
+      }
+    ],
+    "price": 1773,
+    "observedAt": 1798542363481
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO848",
+        "op": "UO",
+        "date": "2027-01-31",
+        "arrive": "2027-01-31",
+        "dep": "09:20",
+        "arr": "14:25"
+      },
+      {
+        "number": "UO871",
+        "op": "UO",
+        "date": "2027-02-05",
+        "arrive": "2027-02-05",
+        "dep": "16:55",
+        "arr": "21:20"
+      }
+    ],
+    "price": 1773,
+    "observedAt": 1798542363481
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO848",
+        "op": "UO",
+        "date": "2027-01-31",
+        "arrive": "2027-01-31",
+        "dep": "09:20",
+        "arr": "14:25"
+      },
+      {
+        "number": "UO849",
+        "op": "UO",
+        "date": "2027-02-05",
+        "arrive": "2027-02-05",
+        "dep": "15:25",
+        "arr": "19:50"
+      }
+    ],
+    "price": 1773,
+    "observedAt": 1798542363481
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO870",
+        "op": "UO",
+        "date": "2027-01-31",
+        "arrive": "2027-01-31",
+        "dep": "10:50",
+        "arr": "15:55"
+      },
+      {
+        "number": "UO871",
+        "op": "UO",
+        "date": "2027-02-05",
+        "arrive": "2027-02-05",
+        "dep": "16:55",
+        "arr": "21:20"
+      }
+    ],
+    "price": 1773,
+    "observedAt": 1798542363481
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO870",
+        "op": "UO",
+        "date": "2027-01-31",
+        "arrive": "2027-01-31",
+        "dep": "10:50",
+        "arr": "15:55"
+      },
+      {
+        "number": "UO849",
+        "op": "UO",
+        "date": "2027-02-05",
+        "arrive": "2027-02-05",
+        "dep": "15:25",
+        "arr": "19:50"
+      }
+    ],
+    "price": 1773,
+    "observedAt": 1798542363481
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO652",
+        "op": "UO",
+        "date": "2027-01-31",
+        "arrive": "2027-01-31",
+        "dep": "14:55",
+        "arr": "20:00"
+      },
+      {
+        "number": "UO693",
+        "op": "UO",
+        "date": "2027-02-05",
+        "arrive": "2027-02-06",
+        "dep": "20:55",
+        "arr": "01:20"
+      }
+    ],
+    "price": 1962,
+    "observedAt": 1798542363481
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO652",
+        "op": "UO",
+        "date": "2027-01-31",
+        "arrive": "2027-01-31",
+        "dep": "14:55",
+        "arr": "20:00"
+      },
+      {
+        "number": "UO651",
+        "op": "UO",
+        "date": "2027-02-05",
+        "arrive": "2027-02-06",
+        "dep": "20:05",
+        "arr": "00:30"
+      }
+    ],
+    "price": 1965,
+    "observedAt": 1798542363481
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO854",
+        "op": "UO",
+        "date": "2027-02-23",
+        "arrive": "2027-02-23",
+        "dep": "02:00",
+        "arr": "07:05"
+      },
+      {
+        "number": "UO871",
+        "op": "UO",
+        "date": "2027-03-02",
+        "arrive": "2027-03-02",
+        "dep": "16:55",
+        "arr": "21:20"
+      }
+    ],
+    "price": 1780,
+    "observedAt": 1798542400163
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO854",
+        "op": "UO",
+        "date": "2027-02-23",
+        "arrive": "2027-02-23",
+        "dep": "02:00",
+        "arr": "07:05"
+      },
+      {
+        "number": "UO849",
+        "op": "UO",
+        "date": "2027-03-02",
+        "arrive": "2027-03-02",
+        "dep": "15:25",
+        "arr": "19:50"
+      }
+    ],
+    "price": 1780,
+    "observedAt": 1798542400163
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO854",
+        "op": "UO",
+        "date": "2027-02-23",
+        "arrive": "2027-02-23",
+        "dep": "02:00",
+        "arr": "07:05"
+      },
+      {
+        "number": "UO857",
+        "op": "UO",
+        "date": "2027-03-02",
+        "arrive": "2027-03-02",
+        "dep": "08:15",
+        "arr": "12:40"
+      }
+    ],
+    "price": 1780,
+    "observedAt": 1798542400163
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO854",
+        "op": "UO",
+        "date": "2027-02-23",
+        "arrive": "2027-02-23",
+        "dep": "02:00",
+        "arr": "07:05"
+      },
+      {
+        "number": "UO651",
+        "op": "UO",
+        "date": "2027-03-02",
+        "arrive": "2027-03-03",
+        "dep": "20:05",
+        "arr": "00:30"
+      }
+    ],
+    "price": 1811,
+    "observedAt": 1798542400163
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO854",
+        "op": "UO",
+        "date": "2027-02-23",
+        "arrive": "2027-02-23",
+        "dep": "02:00",
+        "arr": "07:05"
+      },
+      {
+        "number": "UO693",
+        "op": "UO",
+        "date": "2027-03-02",
+        "arrive": "2027-03-03",
+        "dep": "20:55",
+        "arr": "01:20"
+      }
+    ],
+    "price": 1811,
+    "observedAt": 1798542400163
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO848",
+        "op": "UO",
+        "date": "2027-02-23",
+        "arrive": "2027-02-23",
+        "dep": "09:20",
+        "arr": "14:25"
+      },
+      {
+        "number": "UO871",
+        "op": "UO",
+        "date": "2027-03-02",
+        "arrive": "2027-03-02",
+        "dep": "16:55",
+        "arr": "21:20"
+      }
+    ],
+    "price": 2088,
+    "observedAt": 1798542400163
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO848",
+        "op": "UO",
+        "date": "2027-02-23",
+        "arrive": "2027-02-23",
+        "dep": "09:20",
+        "arr": "14:25"
+      },
+      {
+        "number": "UO849",
+        "op": "UO",
+        "date": "2027-03-02",
+        "arrive": "2027-03-02",
+        "dep": "15:25",
+        "arr": "19:50"
+      }
+    ],
+    "price": 2088,
+    "observedAt": 1798542400163
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO848",
+        "op": "UO",
+        "date": "2027-02-23",
+        "arrive": "2027-02-23",
+        "dep": "09:20",
+        "arr": "14:25"
+      },
+      {
+        "number": "UO693",
+        "op": "UO",
+        "date": "2027-03-02",
+        "arrive": "2027-03-03",
+        "dep": "20:55",
+        "arr": "01:20"
+      }
+    ],
+    "price": 2088,
+    "observedAt": 1798542400163
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO848",
+        "op": "UO",
+        "date": "2027-02-23",
+        "arrive": "2027-02-23",
+        "dep": "09:20",
+        "arr": "14:25"
+      },
+      {
+        "number": "UO651",
+        "op": "UO",
+        "date": "2027-03-02",
+        "arrive": "2027-03-03",
+        "dep": "20:05",
+        "arr": "00:30"
+      }
+    ],
+    "price": 2088,
+    "observedAt": 1798542400163
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO848",
+        "op": "UO",
+        "date": "2027-02-23",
+        "arrive": "2027-02-23",
+        "dep": "09:20",
+        "arr": "14:25"
+      },
+      {
+        "number": "UO857",
+        "op": "UO",
+        "date": "2027-03-02",
+        "arrive": "2027-03-02",
+        "dep": "08:15",
+        "arr": "12:40"
+      }
+    ],
+    "price": 2088,
+    "observedAt": 1798542400163
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO650",
+        "op": "UO",
+        "date": "2027-03-03",
+        "arrive": "2027-03-03",
+        "dep": "14:00",
+        "arr": "19:05"
+      },
+      {
+        "number": "UO693",
+        "op": "UO",
+        "date": "2027-03-09",
+        "arrive": "2027-03-10",
+        "dep": "20:55",
+        "arr": "01:20"
+      }
+    ],
+    "price": 1780,
+    "observedAt": 1798542442168
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO650",
+        "op": "UO",
+        "date": "2027-03-03",
+        "arrive": "2027-03-03",
+        "dep": "14:00",
+        "arr": "19:05"
+      },
+      {
+        "number": "UO857",
+        "op": "UO",
+        "date": "2027-03-09",
+        "arrive": "2027-03-09",
+        "dep": "08:15",
+        "arr": "12:40"
+      }
+    ],
+    "price": 1780,
+    "observedAt": 1798542442168
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO870",
+        "op": "UO",
+        "date": "2027-03-03",
+        "arrive": "2027-03-03",
+        "dep": "10:50",
+        "arr": "15:55"
+      },
+      {
+        "number": "UO651",
+        "op": "UO",
+        "date": "2027-03-09",
+        "arrive": "2027-03-10",
+        "dep": "20:05",
+        "arr": "00:30"
+      }
+    ],
+    "price": 1798,
+    "observedAt": 1798542442168
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO870",
+        "op": "UO",
+        "date": "2027-03-03",
+        "arrive": "2027-03-03",
+        "dep": "10:50",
+        "arr": "15:55"
+      },
+      {
+        "number": "UO693",
+        "op": "UO",
+        "date": "2027-03-09",
+        "arrive": "2027-03-10",
+        "dep": "20:55",
+        "arr": "01:20"
+      }
+    ],
+    "price": 1798,
+    "observedAt": 1798542442168
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO870",
+        "op": "UO",
+        "date": "2027-03-03",
+        "arrive": "2027-03-03",
+        "dep": "10:50",
+        "arr": "15:55"
+      },
+      {
+        "number": "UO857",
+        "op": "UO",
+        "date": "2027-03-09",
+        "arrive": "2027-03-09",
+        "dep": "08:15",
+        "arr": "12:40"
+      }
+    ],
+    "price": 1798,
+    "observedAt": 1798542442168
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO650",
+        "op": "UO",
+        "date": "2027-03-03",
+        "arrive": "2027-03-03",
+        "dep": "14:00",
+        "arr": "19:05"
+      },
+      {
+        "number": "UO651",
+        "op": "UO",
+        "date": "2027-03-09",
+        "arrive": "2027-03-10",
+        "dep": "20:05",
+        "arr": "00:30"
+      }
+    ],
+    "price": 1798,
+    "observedAt": 1798542442168
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO652",
+        "op": "UO",
+        "date": "2027-03-03",
+        "arrive": "2027-03-03",
+        "dep": "14:55",
+        "arr": "20:00"
+      },
+      {
+        "number": "UO693",
+        "op": "UO",
+        "date": "2027-03-09",
+        "arrive": "2027-03-10",
+        "dep": "20:55",
+        "arr": "01:20"
+      }
+    ],
+    "price": 1798,
+    "observedAt": 1798542442168
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO652",
+        "op": "UO",
+        "date": "2027-03-03",
+        "arrive": "2027-03-03",
+        "dep": "14:55",
+        "arr": "20:00"
+      },
+      {
+        "number": "UO651",
+        "op": "UO",
+        "date": "2027-03-09",
+        "arrive": "2027-03-10",
+        "dep": "20:05",
+        "arr": "00:30"
+      }
+    ],
+    "price": 1798,
+    "observedAt": 1798542442168
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO652",
+        "op": "UO",
+        "date": "2027-03-03",
+        "arrive": "2027-03-03",
+        "dep": "14:55",
+        "arr": "20:00"
+      },
+      {
+        "number": "UO857",
+        "op": "UO",
+        "date": "2027-03-09",
+        "arrive": "2027-03-09",
+        "dep": "08:15",
+        "arr": "12:40"
+      }
+    ],
+    "price": 1798,
+    "observedAt": 1798542442168
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO870",
+        "op": "UO",
+        "date": "2027-03-03",
+        "arrive": "2027-03-03",
+        "dep": "10:50",
+        "arr": "15:55"
+      },
+      {
+        "number": "UO871",
+        "op": "UO",
+        "date": "2027-03-09",
+        "arrive": "2027-03-09",
+        "dep": "16:55",
+        "arr": "21:20"
+      }
+    ],
+    "price": 1811,
+    "observedAt": 1798542442168
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO646",
+        "op": "UO",
+        "date": "2027-01-24",
+        "arrive": "2027-01-24",
+        "dep": "13:00",
+        "arr": "18:05"
+      },
+      {
+        "number": "UO857",
+        "op": "UO",
+        "date": "2027-02-08",
+        "arrive": "2027-02-08",
+        "dep": "08:15",
+        "arr": "12:40"
+      }
+    ],
+    "price": 2468,
+    "observedAt": 1798542480968
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO854",
+        "op": "UO",
+        "date": "2027-01-24",
+        "arrive": "2027-01-24",
+        "dep": "02:00",
+        "arr": "07:05"
+      },
+      {
+        "number": "UO857",
+        "op": "UO",
+        "date": "2027-02-08",
+        "arrive": "2027-02-08",
+        "dep": "08:15",
+        "arr": "12:40"
+      }
+    ],
+    "price": 2582,
+    "observedAt": 1798542480968
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO652",
+        "op": "UO",
+        "date": "2027-01-24",
+        "arrive": "2027-01-24",
+        "dep": "14:55",
+        "arr": "20:00"
+      },
+      {
+        "number": "UO857",
+        "op": "UO",
+        "date": "2027-02-08",
+        "arrive": "2027-02-08",
+        "dep": "08:15",
+        "arr": "12:40"
+      }
+    ],
+    "price": 2588,
+    "observedAt": 1798542480968
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO870",
+        "op": "UO",
+        "date": "2027-01-24",
+        "arrive": "2027-01-24",
+        "dep": "10:50",
+        "arr": "15:55"
+      },
+      {
+        "number": "UO857",
+        "op": "UO",
+        "date": "2027-02-08",
+        "arrive": "2027-02-08",
+        "dep": "08:15",
+        "arr": "12:40"
+      }
+    ],
+    "price": 2601,
+    "observedAt": 1798542480968
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO848",
+        "op": "UO",
+        "date": "2027-01-24",
+        "arrive": "2027-01-24",
+        "dep": "09:20",
+        "arr": "14:25"
+      },
+      {
+        "number": "UO857",
+        "op": "UO",
+        "date": "2027-02-08",
+        "arrive": "2027-02-08",
+        "dep": "08:15",
+        "arr": "12:40"
+      }
+    ],
+    "price": 2641,
+    "observedAt": 1798542480968
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO646",
+        "op": "UO",
+        "date": "2027-01-24",
+        "arrive": "2027-01-24",
+        "dep": "13:00",
+        "arr": "18:05"
+      },
+      {
+        "number": "UO857",
+        "op": "UO",
+        "date": "2027-02-08",
+        "arrive": "2027-02-08",
+        "dep": "08:15",
+        "arr": "12:40"
+      }
+    ],
+    "price": 2660,
+    "observedAt": 1798542480968
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO870",
+        "op": "UO",
+        "date": "2027-01-24",
+        "arrive": "2027-01-24",
+        "dep": "10:50",
+        "arr": "15:55"
+      },
+      {
+        "number": "UO857",
+        "op": "UO",
+        "date": "2027-02-08",
+        "arrive": "2027-02-08",
+        "dep": "08:15",
+        "arr": "12:40"
+      }
+    ],
+    "price": 2784,
+    "observedAt": 1798542480968
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO646",
+        "op": "UO",
+        "date": "2027-01-24",
+        "arrive": "2027-01-24",
+        "dep": "13:00",
+        "arr": "18:05"
+      },
+      {
+        "number": "UO693",
+        "op": "UO",
+        "date": "2027-02-08",
+        "arrive": "2027-02-09",
+        "dep": "20:55",
+        "arr": "01:20"
+      }
+    ],
+    "price": 2826,
+    "observedAt": 1798542480968
+  },
+  {
+    "airport": "NRT",
+    "source": "Skyscanner",
+    "legs": [
+      {
+        "number": "UO646",
+        "op": "UO",
+        "date": "2027-01-24",
+        "arrive": "2027-01-24",
+        "dep": "13:00",
+        "arr": "18:05"
+      },
+      {
+        "number": "UO849",
+        "op": "UO",
+        "date": "2027-02-08",
+        "arrive": "2027-02-08",
+        "dep": "15:25",
+        "arr": "19:50"
+      }
+    ],
+    "price": 2877,
+    "observedAt": 1798542480968
   }
 ]
