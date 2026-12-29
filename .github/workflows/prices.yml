@@ -1,0 +1,81 @@
+name: Refresh Tokyo fares
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 0,6,12 * * *'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/prices.yml']
+permissions:
+  contents: read
+concurrency:
+  group: tokyo-fares
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          ref: gh-pages
+          path: published
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check scheduled date pairs
+        env:
+          CHROMIUM_PATH: /usr/bin/google-chrome
+        run: node collector/scheduled.mjs collect published/fares.json
+      - id: results
+        run: test ! -s checked.json || echo "changed=yes" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.results.outputs.changed == 'yes'
+        with:
+          name: checked
+          path: checked.json
+          retention-days: 1
+    outputs:
+      changed: ${{ steps.results.outputs.changed }}
+  publish:
+    if: needs.check.outputs.changed == 'yes'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          ref: gh-pages
+          path: published
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: checked
+      - name: Validate and publish new fares only
+        run: |
+          node collector/scheduled.mjs merge published/fares.json
+          cd published
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add fares.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Refresh verified HND and NRT return fares" -- fares.json
+          git push origin HEAD:gh-pages
+      - name: Rebuild GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent
