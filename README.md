@@ -14,7 +14,7 @@
 
 ## 起動と配布
 
-Node.js 24.5 以上、Chrome または Chromium を利用します。必要に応じて環境変数 `CHROMIUM_PATH` に実行ファイルの絶対パスを指定します。テスト時の既定は `/usr/bin/chromium` です。ネットワーク環境で外向きのプロキシが必要な場合、運賃収集用ブラウザには環境変数 `FLIGHT_BROWSER_PROXY` でプロキシの URL を指定できます。
+Node.js 24.5 以上、Chrome または Chromium を利用します。必要に応じて環境変数 `CHROMIUM_PATH` に実行ファイルの絶対パスを指定します。テスト時の既定は `/usr/bin/chromium` です。ネットワーク環境で外向きのプロキシが必要な場合、運賃収集用ブラウザには環境変数 `FLIGHT_BROWSER_PROXY` でプロキシの URL を指定できます。隔離された実行環境で Chromium のホームディレクトリを指定する場合は、環境変数 `FLIGHT_BROWSER_HOME` を使います。証明書の検証は有効にしたまま、ご利用の環境で信頼された証明書ストアを使用してください。
 
 ```sh
 npm ci
