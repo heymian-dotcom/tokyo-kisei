@@ -1,5 +1,5 @@
-import { launch, publicContext, operating, search, failureCode } from './find.mjs'
-import { isPair } from './browser.ts'
+import { launch, publicContext, operating, search, receipt, failureCode } from './find.mjs'
+import { isPair, saleQuote } from './browser.ts'
 import { localDay } from './segments.ts'
 import { coveredThrough } from './holidays.ts'
 
@@ -34,7 +34,7 @@ export function matchCards(d, cards, calendar, observedAt) {
   }
   return rows
 }
-export async function market(d) {
+export async function market(d, report = () => {}) {
   if (!valid(d)) throw Error('dates')
   const browser = await launch()
   try {
@@ -45,7 +45,22 @@ export async function market(d) {
       operating(ctx, d, 0),
       operating(ctx, d, 1),
     ])
-    return matchCards(d, cards, [out, back], observedAt)
+    const rows = matchCards(d, cards, [out, back], observedAt).slice(0, 35)
+    if (!rows.length) return []
+    await report(rows)
+    const schedule = rows[0].legs
+    const card = cards.find((c) => schedule.every((l, i) =>
+      l.op === c.operators[i] && l.dep === c.times[2*i] && l.arr === c.times[2*i+1]))
+    try {
+      const data = await receipt(page, d, card)
+      const sale = saleQuote({ ...data, schedule }, Date.now())
+      if (sale) return [{ ...sale, source: 'TeaFlight' }, ...rows.slice(1)]
+    } catch (error) {
+      if (failureCode(error) === 'challenge') throw error
+      // An unavailable seller cannot invalidate an independently verified quote.
+      console.log('Baggage confirmation unavailable:', failureCode(error))
+    }
+    return rows
   } finally {
     await browser.close()
   }

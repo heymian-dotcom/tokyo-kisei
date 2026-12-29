@@ -20,7 +20,7 @@ function send(res, status, data) {
 // One route at a time. Visitors checking the same dates share a public result.
 export function createApp(lookup = market) {
   const cache = new Map()
-  let active,
+  let progress, active,
     pausedUntil = 0
   function search(params, res) {
     const d = Object.fromEntries(['airport', 'depart', 'back'].map((k) => [k, params.get(k)]))
@@ -36,8 +36,9 @@ export function createApp(lookup = market) {
     if (active && active !== key) return send(res, 429, { error: 'busy' })
     if (!active) {
       active = key
+      progress = []
       Promise.resolve()
-        .then(() => lookup(d))
+        .then(() => lookup(d, rows => { progress = rows }))
         .then((rows) => {
           cache.set(key, { status: 200, until: Date.now() + (rows.length ? 300000 : 30000), body: rows })
         })
@@ -50,7 +51,7 @@ export function createApp(lookup = market) {
           active = null
         })
     }
-    return send(res, 202, { status: 'searching' })
+    return send(res, 202, { status: 'searching', rows: progress })
   }
   return createServer(async (req, res) => {
     try {
@@ -77,4 +78,10 @@ export function createApp(lookup = market) {
   })
 }
 export const server = createApp()
-if (import.meta.main) server.listen(Number(process.env.PORT || 3000), '0.0.0.0')
+if (import.meta.main) {
+  server.listen(Number(process.env.PORT || 3000), '0.0.0.0')
+  if (process.env.KISEI_AGENT === '1') {
+    const { serve } = await import('./collector/agent.mjs')
+    await serve()
+  }
+}

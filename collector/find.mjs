@@ -548,3 +548,11 @@ export async function readCarrier(browser, d, op, show = () => {}, calendar = []
     await reader.close()
   }
 }
+
+// Use the same selected result for the receipt. A different departure time,
+// cabin or flight number must never supply another fare's baggage allowance.
+export async function receipt(page, d, card) {
+  const { legs } = await providers(page, d, card)
+  const detail = await checkout(page, d)
+  return { ...detail, market: legs }
+}

@@ -305,7 +305,9 @@ export function sellerData(raw: string, d: Dates, when: number) {
   const bagInfo = free.slice(0, 2).map((l) => {
     function pieces(label: string) {
       const match = l.match(new RegExp(label + ' ([1-9]) piece\\(s\\) per person, ([1-9][0-9]?) kg/piece'))
-      return match ? match[1] + '×' + match[2] : '?'
+      if (match) return match[1] + '×' + match[2]
+      const none = label === 'Check-in Bag' ? 'No free checked baggage' : 'No free carry-on baggage'
+      return l.includes(label + ' ' + none) ? '0' : '?'
     }
     return pieces('Carry-on Bag') + '/' + pieces('Check-in Bag')
   })
@@ -376,7 +378,7 @@ export function saleQuote(value: unknown, now: number, archive = false) {
       (!Array.isArray(x.bagInfo) ||
         x.bagInfo.length !== 2 ||
         !x.bagInfo.every(
-          (b) => typeof b === 'string' && /^(?:[1-9]×[1-9][0-9]?|\?)\/(?:[1-9]×[1-9][0-9]?|\?)$/.test(b),
+          (b) => typeof b === 'string' && /^(?:[1-9]×[1-9][0-9]?|0|\?)\/(?:[1-9]×[1-9][0-9]?|0|\?)$/.test(b),
         ))) ||
     (x.carryOn !== 0 && x.carryOn !== 'unknown') ||
     ![x.price, x.base, x.taxes].every(validAmount) ||
@@ -415,8 +417,9 @@ export function saleQuote(value: unknown, now: number, archive = false) {
     base: x.base,
     taxes: x.taxes,
     carryOn: x.carryOn,
+    checkedBags: x.checkedBags,
     observedAt: x.observedAt,
-    ...(x.singleSaver ? { singleSaver: true, checkedBags: x.checkedBags } : {}),
+    ...(x.singleSaver ? { singleSaver: true } : {}),
     ...(x.bagInfo ? { bagInfo: x.bagInfo } : {}),
   }
 }
