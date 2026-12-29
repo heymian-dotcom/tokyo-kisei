@@ -110,20 +110,13 @@ export function combine(rows, today = hkDate()) {
     if (q.legs[0].date < today) continue
     const k = key(q),
       prev = byId.get(k)
-    if (
-      !prev ||
-      q.observedAt > prev.observedAt ||
-      (q.observedAt === prev.observedAt && q.price < prev.price)
-    )
+    if (!prev || q.observedAt > prev.observedAt || (q.observedAt === prev.observedAt && q.price < prev.price))
       byId.set(k, q)
   }
   return Array.from(byId.values())
 }
 export const cheapest = (a, b) =>
-  a.total - b.total ||
-  a.leave - b.leave ||
-  b.hours - a.hours ||
-  a.legs[0].date.localeCompare(b.legs[0].date)
+  a.total - b.total || a.leave - b.leave || b.hours - a.hours || a.legs[0].date.localeCompare(b.legs[0].date)
 export const fewest = (a, b) => a.leave - b.leave || cheapest(a, b)
 export const longest = (a, b) => b.hours - a.hours || cheapest(a, b)
 export const byDate = (a, b) => a.legs[0].date.localeCompare(b.legs[0].date) || cheapest(a, b)
@@ -140,4 +133,108 @@ export function recommended(rows) {
     'ゆったり滞在',
   )
   return picks
+}
+
+// An allowance belongs to a particular fare, never to the airline as a whole.
+// A single personal item is distinct from a carry-on suitcase.
+export function allowance(q, kind = 'checked') {
+  const hold = kind === 'checked'
+  const values = [0, 1].map((i) => {
+    if (q.source === '手入力') return ['yes', 'no'].includes(q[kind]) ? q[kind] : '?'
+    if (q.source !== 'TeaFlight') return '?'
+    const value = q.bagInfo?.[i]?.split('/')?.[hold ? 1 : 0]
+    if (/^[1-9]×[1-9]\d?$/.test(value)) return value
+    if (value === '0') return 'no'
+    // Older non-single Saver receipts required an explicit "Check-in Bag 0 kg".
+    const zero = hold
+      ? q.checkedBags === 0 || (q.checkedBags === undefined && !q.singleSaver && q.base > 0)
+      : q.carryOn === 0
+    return zero ? 'no' : '?'
+  })
+  const label = (v) =>
+    v === '?'
+      ? '未確認'
+      : v === 'no'
+        ? 'なし'
+        : v === 'yes'
+          ? 'あり'
+          : v.split('×').reverse().join('kg × ') + '個'
+  const status = values.every((v) => v === 'no')
+    ? 'no'
+    : values.includes('?')
+      ? 'unknown'
+      : values.includes('no')
+        ? 'mixed'
+        : 'yes'
+  const short = { yes: 'あり', no: 'なし', mixed: '片道のみ', unknown: '未確認' }[status]
+  return { status, short, out: label(values[0]), back: label(values[1]) }
+}
+
+export function validFare(q, request) {
+  const dateOK = (s) =>
+    typeof s === 'string' && /^20\d\d-\d\d-\d\d$/.test(s) && Number.isFinite(Date.parse(s)) && add(s, 0) === s
+  const timeOK = (s) => typeof s === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(s)
+  if (
+    !q ||
+    !['HND', 'NRT'].includes(q.airport) ||
+    !['TeaFlight', 'Skyscanner'].includes(q.source) ||
+    !Number.isSafeInteger(q.observedAt) ||
+    q.observedAt <= 0 ||
+    q.observedAt > 4102444800000 ||
+    !Number.isFinite(q.price) ||
+    q.price <= 0 ||
+    q.price > 200000 ||
+    !Array.isArray(q.legs) ||
+    q.legs.length !== 2
+  )
+    return false
+  if (
+    q.source === 'TeaFlight' &&
+    (!Number.isFinite(q.base) ||
+      !Number.isFinite(q.taxes) ||
+      q.base <= 0 ||
+      q.taxes <= 0 ||
+      Math.round(100 * (q.base + q.taxes)) !== Math.round(100 * q.price))
+  )
+    return false
+  if (q.source === 'Skyscanner' && (q.base !== undefined || q.taxes !== undefined)) return false
+  if (
+    q.bagInfo !== undefined &&
+    !(
+      Array.isArray(q.bagInfo) &&
+      q.bagInfo.length === 2 &&
+      q.bagInfo.every(
+        (v) => typeof v === 'string' && /^(?:[1-9]×[1-9]\d?|0|\?)\/(?:[1-9]×[1-9]\d?|0|\?)$/.test(v),
+      )
+    )
+  )
+    return false
+  if (
+    !q.legs.every((l, i) => {
+      if (
+        !l ||
+        !dateOK(l.date) ||
+        !timeOK(l.dep) ||
+        !timeOK(l.arr) ||
+        typeof l.op !== 'string' ||
+        !/^[A-Z0-9]{2}$/.test(l.op) ||
+        l.op !== q.legs[0].op ||
+        typeof l.number !== 'string' ||
+        !/^[A-Z0-9]{2}\d{1,4}$/.test(l.number) ||
+        !l.number.startsWith(l.op) ||
+        l.arrive !== add(l.date, Number(l.arr < l.dep))
+      )
+        return false
+      const elapsed = min(l.arr) - min(l.dep) + (l.arr < l.dep ? 1440 : 0) + (i ? 60 : -60)
+      return elapsed >= 150 && elapsed <= 410
+    })
+  )
+    return false
+  const [a, b] = q.legs
+  return (
+    (!request || (request.airport === q.airport && request.depart === a.date && request.back === b.date)) &&
+    duration(a.date, b.date) >= 1 &&
+    duration(a.date, b.date) <= 34 &&
+    (a.arrive < b.date || (a.arrive === b.date && a.arr < b.dep))
+  )
 }
