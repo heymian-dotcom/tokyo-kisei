@@ -1,59 +1,10 @@
-export const defaults = {
-  start: '09:30',
-  end: '18:00',
-  outbound: 195,
-  inbound: 120,
-  rate: 20.739,
-  people: 1,
-  baggage: 0,
-  hnd: 0,
-  nrt: 0,
-  hk: 0,
-}
-export const holidays = new Set([
-  '2026-01-01',
-  '2026-02-17',
-  '2026-02-18',
-  '2026-02-19',
-  '2026-04-03',
-  '2026-04-04',
-  '2026-04-06',
-  '2026-04-07',
-  '2026-05-01',
-  '2026-05-25',
-  '2026-06-19',
-  '2026-07-01',
-  '2026-09-26',
-  '2026-10-01',
-  '2026-10-19',
-  '2026-12-25',
-  '2026-12-26',
-  '2027-01-01',
-  '2027-02-06',
-  '2027-02-08',
-  '2027-02-09',
-  '2027-03-26',
-  '2027-03-27',
-  '2027-03-29',
-  '2027-04-05',
-  '2027-05-01',
-  '2027-05-13',
-  '2027-06-09',
-  '2027-07-01',
-  '2027-09-16',
-  '2027-10-01',
-  '2027-10-08',
-  '2027-12-25',
-  '2027-12-27',
-])
+export const defaults = { rate: 20.739 }
 const DAY = 86400000
 export const add = (s, n) => new Date(Date.parse(s) + n * DAY).toISOString().slice(0, 10)
 export const hkDate = (now = Date.now()) => new Date(now + 8 * 3600000).toISOString().slice(0, 10)
 export const min = (s) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3))
 export const weekday = (s) => new Date(s).getUTCDay()
 export const duration = (a, b) => (Date.parse(b) - Date.parse(a)) / DAY
-export const clock = (m) =>
-  String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')
 export const red = (l) => l.arrive !== l.date || min(l.dep) < 360
 export const key = (q) =>
   q.airport +
@@ -63,47 +14,15 @@ export const key = (q) =>
 export const dateKey = (q) => q.legs.map((l) => l.date).join('/')
 export function plan(q, r = defaults) {
   const [out, back] = q.legs
-  const days = []
-  // Work may be affected on the evening before an after-midnight flight,
-  // or the day after a very late landing. Compare full HKT intervals.
-  const awayFrom = Date.parse(out.date) + (min(out.dep) - r.outbound) * 60000
-  const readyAt = Date.parse(back.arrive) + (min(back.arr) + r.inbound) * 60000
-  const start = new Date(awayFrom).toISOString().slice(0, 10)
-  const finish = new Date(readyAt).toISOString().slice(0, 10)
-  for (let date = start; date <= finish; date = add(date, 1)) {
-    const morning = Date.parse(date) + min(r.start) * 60000
-    const evening = Date.parse(date) + min(r.end) * 60000
-    let kind = '有給休暇'
-    if (holidays.has(date)) kind = '香港の祝日'
-    else if (weekday(date) % 6 === 0) kind = '週末'
-    else if (awayFrom >= evening) kind = '退勤後に出発'
-    else if (readyAt <= morning) kind = '始業に間に合う'
-    days.push({ date, kind })
-  }
-  const local = r[q.airport.toLowerCase()]
-  // Retain the amount and denomination entered by the user across rate changes.
-  const ticket = q.source === '手入力' && q.priceYen > 0 ? q.priceYen / r.rate : q.price
-  const per = ticket + r.hk + r.baggage + local / r.rate
-  const total = Math.round(per * r.people * 100) / 100
-  const hours = duration(out.arrive, back.date) * 24 + (min(back.dep) - min(out.arr)) / 60
+  const total = q.price
   return {
     ...q,
     id: key(q),
-    price: ticket,
-    totalYen: Math.round(per * r.people * r.rate),
-    days,
-    leave: days.filter((x) => x.kind === '有給休暇').length,
-    nights: duration(out.arrive, back.date),
-    hours,
     total,
-    local,
-    per,
+    totalYen: Math.round(total * r.rate),
+    nights: duration(out.arrive, back.date),
+    hours: duration(out.arrive, back.date) * 24 + (min(back.dep) - min(out.arr)) / 60,
     late: red(out) || red(back),
-    ready: clock(min(back.arr) + r.inbound),
-    required: clock((min(out.dep) - r.outbound + 1440) % 1440),
-    start,
-    finish,
-    provisional: finish > '2027-12-31',
   }
 }
 export function combine(rows, today = hkDate()) {
@@ -124,22 +43,24 @@ export function combine(rows, today = hkDate()) {
   return Array.from(byId.values())
 }
 export const cheapest = (a, b) =>
-  a.total - b.total || a.leave - b.leave || b.hours - a.hours || a.legs[0].date.localeCompare(b.legs[0].date)
-export const fewest = (a, b) => a.leave - b.leave || cheapest(a, b)
+  a.total - b.total ||
+  Number(allowance(a).status === 'unknown') - Number(allowance(b).status === 'unknown') ||
+  b.hours - a.hours ||
+  a.legs[0].date.localeCompare(b.legs[0].date)
 export const longest = (a, b) => b.hours - a.hours || cheapest(a, b)
 export const byDate = (a, b) => a.legs[0].date.localeCompare(b.legs[0].date) || cheapest(a, b)
 export function recommended(rows) {
   const picks = []
+  const index = new Map(rows.map((q) => [q.id, q]))
+  const preferred = (q) => (allowance(q).status === 'yes' ? (baggagePair(q, index) ? 2 : 1) : 0)
   function choose(sort, label) {
     const rest = rows.filter((q) => !picks.some((p) => dateKey(q) === dateKey(p.q)))
     if (rest.length) picks.push({ q: rest.toSorted(sort)[0], label })
   }
   choose(cheapest, '最安値')
-  choose(fewest, '有給を節約')
-  choose(
-    (a, b) => a.total / Math.max(1, a.hours) - b.total / Math.max(1, b.hours) || cheapest(a, b),
-    'ゆったり滞在',
-  )
+  const checked = rows.some((q) => allowance(q).status === 'yes' && dateKey(q) !== dateKey(picks[0].q))
+  choose((a, b) => preferred(b) - preferred(a) || cheapest(a, b), checked ? '預け荷物込み' : '別の日程')
+  choose(longest, 'ゆったり滞在')
   return picks
 }
 
@@ -178,6 +99,28 @@ export function allowance(q, kind = 'checked') {
         : 'yes'
   const short = { yes: 'あり', no: 'なし', mixed: '片道のみ', unknown: '未確認' }[status]
   return { status, short, out: label(values[0]), back: label(values[1]) }
+}
+
+// Compare two observed offers only when both flights and all local times agree.
+// This is a fare difference across products, never an airline's standalone fee.
+export function sameFlightOffer(q, byId) {
+  const other = byId.get(key({ ...q, bagProduct: q.bagProduct === 'checked' ? undefined : 'checked' }))
+  if (
+    !other ||
+    Math.abs(q.observedAt - other.observedAt) > 7200000 ||
+    !q.legs.every((leg, i) =>
+      ['number', 'op', 'date', 'arrive', 'dep', 'arr'].every((field) => leg[field] === other.legs[i][field]),
+    )
+  )
+    return
+  return other
+}
+export function baggagePair(q, byId) {
+  const other = sameFlightOffer(q, byId)
+  if (!other) return
+  const [plain, checked] = q.bagProduct === 'checked' ? [other, q] : [q, other]
+  if (allowance(plain).status !== 'no' || allowance(checked).status !== 'yes') return
+  return { plain, checked, other }
 }
 
 export function validFare(q, request) {
