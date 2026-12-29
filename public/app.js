@@ -15,6 +15,11 @@ import {
   key,
 } from './plan.js'
 const $ = (id) => document.getElementById(id)
+const staticSite = Boolean(window.KISEI_OFFLINE) || location.protocol === 'file:' || location.hostname.endsWith('.github.io')
+const priceAction = staticSite ? '最新価格を確認' : '価格を更新'
+const dateHint = staticSite
+  ? '取得済みの運賃を比較できます。最新の運賃は各空港のリンクからご確認ください。'
+  : '出発が90日以内、復路が出発から34日以内の旅程で運賃の更新ができます。'
 const icons = {
   heart:
     'M20.8 4.7c-2.5-2.4-6.4-2.1-8.8 1-2.4-3.1-6.3-3.4-8.8-1C.7 7.3 1 11.1 3.5 14L12 22l8.5-8c2.5-2.9 2.8-6.7.3-9.3Z',
@@ -225,7 +230,7 @@ function render() {
   const stale = sorted.some((q) => Date.now() - q.observedAt > 172800000)
   const extra = prefs.baggage || prefs.nrt || prefs.hnd || prefs.hk
   $('summary').innerHTML =
-    `<button id="adjust">${icon('calc', 16)} 大人${prefs.people}名・往復税込${extra ? '・追加費用込み' : ''}</button>${latest ? `<span>最終取得 ${stamp(latest)}（香港時間）</span>` : ''}${stale ? '<em>48時間以上前の記録を含みます</em>' : ''}<button id="manual">＋ 運賃を入力</button>${depart && !showSaved ? `<button id="live" ${pending ? 'disabled' : ''}>${icon('refresh', 15)}価格を更新</button>` : ''}`
+    `<button id="adjust">${icon('calc', 16)} 大人${prefs.people}名・往復税込${extra ? '・追加費用込み' : ''}</button>${latest ? `<span>最終取得 ${stamp(latest)}（香港時間）</span>` : ''}${stale ? '<em>48時間以上前の記録を含みます</em>' : ''}<button id="manual">＋ 運賃を入力</button>${depart && !showSaved ? `<button id="live" ${pending ? 'disabled' : ''}>${icon('refresh', 15)}${priceAction}</button>` : ''}`
   $('list').innerHTML =
     sorted.slice(0, limit).map(row).join('') ||
     `<div class="empty">${showSaved ? 'ハートを押すと、ここに航空券を保存できます。' : '条件に合う運賃の記録がありません。'}<br><button id="reset">${showSaved ? '一覧に戻る' : '条件をリセット'}</button></div>`
@@ -293,8 +298,7 @@ async function live() {
     depart > add(hkDate(), 90) ||
     duration(depart, back) > 34 ||
     back >= '2027-12-31' ||
-    location.protocol === 'file:' ||
-    window.KISEI_OFFLINE
+    staticSite
   ) {
     $('status').innerHTML = '指定日の最新運賃は比較サイトでご確認ください。 ' + links
     return
@@ -416,7 +420,7 @@ function dates() {
     '往復の日付を選択',
     `<form id="when" class="settings">
   <div class="pair">${input('depart', '香港を出発', depart, 'date', `required min="${minDate}" max="2027-12-30"`)}${input('back', '東京を出発', back, 'date', `required min="${add(minDate, 1)}" max="2027-12-31"`)}</div>
-  <small>出発が90日以内、復路が出発から34日以内の旅程で運賃の更新ができます。</small>
+  <small>${dateHint}</small>
   <div class="buttons"><button type="button" id="any">日付指定なし</button><button class="primary">日付を決定</button></div>
   <h3>取得済みの日程と最安値</h3>
   <div class="dates"><div><span>往路 – 復路</span><span>羽田</span><span>成田</span></div>${rows}</div></form>`,
@@ -427,6 +431,7 @@ function dates() {
     back = b
     close()
     change()
+    if (staticSite && depart) live()
   }
   $('any').onclick = () => set('', '')
   form
@@ -483,7 +488,7 @@ function detail(q) {
   ${q.source === '手入力' ? '<button id="remove">入力した運賃を削除</button>' : ''}
   ${external(q.airport, a.date, b.date)}
   <button id="copyTrip">旅程と航空券代をコピー</button><textarea id="shareText" hidden readonly aria-label="旅程と航空券代"></textarea>
-  <button id="recheck">${icon('refresh', 16)}この日程で両空港を再検索</button>
+  <button id="recheck">${icon('refresh', 16)}${staticSite ? 'この日程で両空港を比較' : 'この日程で両空港を再検索'}</button>
  </div>`,
   )
   if ($('remove'))
@@ -559,7 +564,7 @@ function about() {
     '計算方法とデータ',
     `<div class="details"><h3>運賃</h3>
  <p>大人1名の香港発・東京往復直行便（エコノミー、諸税込み）を比較します。往復とも同じ東京の空港を利用します。TeaFlight は販売ページで確認した金額、Skyscanner は検索結果の参考価格です。後者の便名は運航時刻表と航空会社・時刻が一意に一致したものです。</p>
- <p>取得日時は香港時間です。取得した範囲での比較で、現在の最安値や空席を保証するものではありません。サーバー版では日付を指定して「航空券を探す」を押すと、比較サイトの価格を更新します。直近5分以内の検索結果は再利用します。ダウンロード版では比較サイトのリンクから最新運賃を確認できます。</p>
+ <p>取得日時は香港時間です。取得した範囲での比較で、現在の最安値や空席を保証するものではありません。サーバー版では日付を指定して「航空券を探す」を押すと、比較サイトの価格を更新します。直近5分以内の検索結果は再利用します。GitHub Pages 版とダウンロード版では比較サイトのリンクから最新運賃を確認できます。</p>
  <h3>合計金額</h3><p>航空券に香港・東京の往復交通費と手荷物等の追加費用を足し、人数を掛けます。初期設定では航空券のみです。宿泊費や食費は含みません。宿泊数は東京到着日から東京出発日までの日付の差です。</p>
  <h3>有給日数</h3><p>香港の月〜金の勤務時間に移動・滞在が少しでも重なると、1日分の有給を計上します。出発前の移動・手続きと到着後の移動も含みます。土日と<a target="_blank" rel="noopener" href="https://www.gov.hk/en/about/abouthk/holiday/2027.htm">香港の祝日（2027年末まで）</a>は除きます。</p>
  <h3>おすすめ</h3><p>異なる日程から、合計が最安の便、残りで有給日数が最少の便、残りで滞在1時間あたりの費用が最も安い便を選びます。</p>
